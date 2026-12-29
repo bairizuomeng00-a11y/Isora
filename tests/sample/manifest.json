@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Isora Test Notes",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwcBmwcZOb6wn16dSwf4Yyq4yKafUWG3EfXqFPaMQUQZvlh0BoPSlET/WL6azydC4pJnYZ+80LDb6qAanycPS+ZQ2ZBI5c8sh3OS56Vg0b4s2dRfwzrj4rNg6clfAflCB8YZd+2iiNeRLWF2Rdh92/k0csQlgpCEoyYqiHs49AGboaHlhGILj/AnfSPj59znagFZkUbtfS86bQC5+eSDKmPqPUx008R/0fdjSabVoDwjo8hfmSKfqKGSMk3mySaXhSAvWstxA7y9dlBgviJktzDaOlxmwL4/WOu/K3sWm/2WfLLHRdiNFBfpb+YEIi2QXLN86Tjouie4WAxovJBCTXQIDAQAB",
+  "permissions": [],
+  "icons": {
+    "32": "icon.png"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html"
+}

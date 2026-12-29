@@ -1,0 +1,331 @@
+/* Keep the same search and sorting controls in the library and the short editor. */
+.node-toolbar {
+  gap: 10px;
+  flex: none;
+}
+.node-search {
+  width: clamp(295px, 36vw, 430px);
+  height: 33px;
+  padding: 0 7px 0 0;
+  border-color: var(--line);
+  gap: 7px;
+}
+.node-search .select {
+  flex: none;
+  width: 82px;
+  border-right: 1px solid var(--rule);
+  margin-right: 2px;
+}
+.node-search .select select {
+  border: none;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sub);
+  height: 23px;
+  padding: 0 20px 0 9px;
+  box-shadow: none;
+}
+.node-search .select > svg {
+  right: 5px;
+  width: 12px;
+}
+.node-search .icon {
+  width: 21px;
+  height: 21px;
+  border-radius: 5px;
+}
+.node-search .icon.on {
+  color: var(--blue);
+  background: var(--nav);
+}
+.node-search .icon.on svg {
+  fill: currentColor;
+}
+.node-toolbar > .select {
+  flex: none;
+  width: 103px;
+}
+.node-toolbar > .select select {
+  height: 33px;
+  font-size: 12.5px;
+}
+.filter-count,
+.source-description,
+.source-usage,
+.current-node {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sourcebar {
+  flex: none;
+  padding: 12px;
+  gap: 14px;
+}
+.sourcebar > .row:first-child {
+  flex: 0 1 auto;
+  gap: 5px;
+}
+.source-usage {
+  gap: 6px;
+  flex: none;
+  color: var(--sub);
+}
+.sourcebar .select {
+  width: clamp(158px, 18vw, 258px);
+}
+.node-table th:nth-child(1) {
+  width: 22%;
+}
+.node-table th:nth-child(2) {
+  width: 16%;
+}
+.node-table th:nth-child(3) {
+  width: 15%;
+}
+.node-table th:nth-child(4) {
+  width: 9%;
+}
+.node-table th:nth-child(5) {
+  width: auto;
+}
+.node-table th:nth-child(6) {
+  width: 89px;
+}
+.node-table th:nth-child(7) {
+  width: 95px;
+}
+.small-protocol {
+  display: none;
+}
+.node-city-button {
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  padding-block: 5px;
+  text-align: left;
+  border-radius: 4px;
+}
+.node-city-button:hover .city-chip,
+.node-city-button:hover span {
+  color: var(--blue);
+}
+.node-table th,
+.node-table td {
+  padding-inline: 12px;
+}
+.node-table td {
+  padding-block: 7px;
+}
+.node-table .dot {
+  position: absolute;
+  left: 8px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+}
+.node-table td:first-child {
+  position: relative;
+}
+.node-table :is(th, td):first-child {
+  padding-left: 21px;
+}
+.node-link {
+  text-align: left;
+  display: block;
+  max-width: 100%;
+  color: var(--sub);
+}
+.node-link:hover {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.node-measure-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--sub);
+}
+@media (max-width: 1110px) {
+  .node-measure-link {
+    display: none;
+  }
+}
+.node-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.editor-sources > .select {
+  flex: none;
+  width: 186px;
+}
+.editor-sources,
+.editor-pane .node-toolbar {
+  gap: 8px;
+}
+.current-node {
+  font-size: 12px;
+  padding-left: 2px;
+}
+.editor-sources .btn,
+.editor-pane .node-toolbar .btn {
+  font-size: 12.5px;
+  padding-inline: 10px;
+}
+.editor-pane .node-search {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.editor-pane .node-toolbar > .fill {
+  display: none;
+}
+.editor-pane .node-toolbar .filter-count {
+  margin: 0 4px;
+}
+.pick-nodes button {
+  gap: 10px;
+  min-height: 34px;
+}
+.pick-nodes .picker-source {
+  width: 24%;
+}
+.pick-nodes .picker-type {
+  width: 13%;
+}
+.pick-nodes .node-measure-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--sub);
+}
+@media (max-width: 1110px) {
+  .node-measure-link {
+    display: none;
+  }
+}
+.node-time {
+  text-align: right;
+  min-width: 53px;
+}
+.pick-nodes .node-check {
+  display: inline-flex;
+  width: 15px;
+}
+#sub-links {
+  resize: none;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+.masked-links {
+  -webkit-text-security: disc;
+}
+.masked-links::placeholder {
+  -webkit-text-security: none;
+}
+.subscription-entries {
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  overflow: clip;
+}
+.subscription-entries > .row {
+  padding: 11px 13px;
+  gap: 10px;
+  user-select: none;
+}
+.subscription-entries label:not(.skipped) {
+  cursor: pointer;
+}
+.subscription-entries > .row + .row {
+  border-top: 1px solid var(--rule);
+}
+.subscription-entries .select-all {
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--sub);
+}
+.subscription-entries .skipped strong {
+  font-weight: 450;
+  color: var(--muted);
+}
+.subscription-entries .import-entry strong,
+.subscription-entries .import-entry small {
+  display: block;
+}
+.subscription-entries .import-entry small:not(:empty) {
+  margin-top: 2px;
+}
+.subscription-entries .import-entry:not(.skipped):hover {
+  background: var(--hover);
+}
+.import-warning {
+  padding: 10px 13px;
+  background: var(--panel);
+  border-radius: 9px;
+}
+.import-warning > .fill {
+  max-height: 82px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.import-warning p {
+  font-size: 12px;
+}
+@media (max-width: 1100px) {
+  .sourcebar {
+    gap: 10px;
+  }
+  .sourcebar .select {
+    width: 160px;
+  }
+  .node-table th,
+  .node-table td {
+    padding-inline: 9px;
+  }
+  .node-table th:nth-child(1) {
+    width: 23%;
+  }
+  .node-table th:nth-child(2) {
+    width: 17%;
+  }
+  .node-table th:nth-child(3) {
+    width: 15%;
+  }
+  .node-table :is(th, td):nth-child(4) {
+    display: none;
+  }
+  .node-table th:nth-child(6) {
+    width: 78px;
+  }
+  .node-table th:nth-child(7) {
+    width: 85px;
+  }
+  .small-protocol {
+    display: block;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .node-toolbar {
+    gap: 8px;
+  }
+  .node-search {
+    width: 295px;
+  }
+}
+@media (max-height: 705px) {
+  .editor-pane:has(.editor-sources) {
+    gap: 11px;
+  }
+  .editor-pane:has(.editor-sources) .pick-method button {
+    padding-block: 11px;
+  }
+}

@@ -1,0 +1,531 @@
+/* Native-sized controls inside the existing container editor. Flags are packaged SVGs. */
+.region-flag {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  vertical-align: -2px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 15px;
+  overflow: hidden;
+  border-radius: 3px;
+  line-height: 1;
+  background: var(--panel);
+  box-shadow: 0 0 0 0.6px var(--edge);
+}
+.region-flag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.region-flag b {
+  font-size: 9px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--sub);
+}
+.region-globe {
+  color: var(--muted);
+  flex: none;
+}
+.pick-nodes .region-flag,
+.node-table .region-flag,
+.space-card .region-flag,
+.browser .region-flag,
+.current-node .region-flag,
+.go-row .region-flag {
+  width: 16px;
+  height: 12px;
+  margin-right: 5px;
+  border-radius: 2px;
+}
+.city-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--sub);
+  font-size: 12px;
+}
+.city-chip svg {
+  margin-left: 4px;
+  flex: none;
+}
+.city-check {
+  color: light-dark(#ad6d0a, #f6bc66);
+}
+.city-pin {
+  color: var(--blue);
+}
+.pick-nodes .city-chip {
+  min-width: 84px;
+  width: 17%;
+}
+.pick-nodes .picker-source {
+  width: 20%;
+}
+.region-trigger {
+  height: 34px;
+  min-width: 0;
+  padding: 0 9px 0 11px;
+  gap: 9px;
+  display: flex;
+  text-align: left;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.region-trigger.blank {
+  color: var(--sub);
+}
+.region-trigger:hover {
+  background: var(--panel);
+}
+.region-trigger[aria-expanded='true'] {
+  box-shadow: var(--outline);
+  border-color: var(--blue);
+}
+.region-trigger > svg {
+  flex: none;
+  color: var(--sub);
+}
+.region-float,
+.region-review-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  -webkit-app-region: no-drag;
+}
+.region-menu {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--surface);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 16px 40px -4px #11183426,
+    0 3px 9px #0d112d10,
+    inset 0 1px #ffffff18;
+  animation: region-in 0.14s ease-out;
+}
+@keyframes region-in {
+  from {
+    opacity: 0.3;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.region-search,
+.region-scopes,
+.region-menu-bottom,
+.region-pages,
+.region-option,
+.region-review,
+.advice-emblem,
+.region-advice,
+.advice-title,
+.region-pick-again,
+.undo-region,
+.setting-place-name,
+.region-message,
+.region-message button,
+.clear-region,
+.region-pages button,
+.region-menu-bottom > button {
+  display: flex;
+  align-items: center;
+}
+.region-menu button:focus-visible {
+  outline-offset: -2px;
+}
+.region-search {
+  padding: 0 14px;
+  gap: 10px;
+  flex: none;
+  border-bottom: 1px solid var(--rule);
+  height: 45px;
+  color: var(--sub);
+}
+.region-search > svg {
+  flex: none;
+}
+.region-search input:not([type='checkbox']) {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  line-height: 1.4;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+}
+.region-search kbd {
+  font-size: 10.5px;
+  line-height: 17px;
+}
+.clear-region {
+  border-radius: 20px;
+  width: 17px;
+  height: 17px;
+  background: var(--muted);
+  color: var(--surface);
+  justify-content: center;
+}
+.clear-region svg {
+  stroke-width: 2.5;
+}
+.region-scopes {
+  padding: 8px 10px 7px;
+  gap: 3px;
+  border-bottom: 1px solid var(--hair, var(--rule));
+}
+.region-scopes button {
+  padding: 5px 9px;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 16px;
+  border-radius: 7px;
+  height: 26px;
+  white-space: nowrap;
+}
+.region-scopes button:hover,
+.region-pages button:not(:disabled):hover,
+.region-menu-bottom > button:hover {
+  background: var(--hover);
+}
+.region-scopes button[aria-pressed='true'] {
+  background: var(--nav);
+  color: var(--blue);
+  font-weight: 550;
+}
+.region-scopes small,
+.region-menu-bottom small {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.region-scopes small {
+  padding-right: 4px;
+}
+.region-results {
+  flex: 1;
+  min-height: 0;
+  padding: 5px 6px;
+  overflow: auto;
+  scroll-padding-block: 5px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.region-option {
+  height: 48px;
+  gap: 11px;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.region-option strong,
+.region-option small,
+.region-advice small {
+  display: block;
+  line-height: 1.4;
+}
+.region-option strong {
+  font-weight: 510;
+  font-size: 13px;
+}
+.region-option small {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.region-badge {
+  font-size: 11.5px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.region-option.active {
+  background: var(--nav);
+}
+.region-option[aria-selected='true'] strong,
+.region-option.active strong,
+.region-check {
+  color: var(--blue);
+}
+.region-message {
+  height: 100%;
+  min-height: 96px;
+  justify-content: center;
+  gap: 9px;
+  color: var(--muted);
+  flex-direction: column;
+  font-size: 12.5px;
+}
+.region-message button {
+  color: var(--blue);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.region-menu-bottom {
+  gap: 10px;
+  padding: 6px 10px;
+  min-height: 37px;
+  flex: none;
+  border-top: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--panel) 74%, var(--surface));
+}
+.region-menu-bottom > button {
+  padding: 4px 6px;
+  gap: 5px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.region-pages {
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.region-pages button {
+  height: 23px;
+  width: 23px;
+  border-radius: 6px;
+  justify-content: center;
+  color: var(--sub);
+}
+.region-advice {
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--nav) 55%, var(--surface));
+  border-radius: 10px;
+  gap: 10px;
+  height: 58px;
+  min-width: 0;
+  max-width: 100%;
+  flex: none;
+  padding: 8px 11px 8px 13px;
+  line-height: 1.4;
+}
+.advice-emblem {
+  width: 23px;
+  justify-content: center;
+  flex: none;
+  color: var(--blue);
+}
+.advice-emblem .region-flag {
+  width: 22px;
+  height: 16.5px;
+}
+.advice-title {
+  gap: 6px;
+  font-size: 13px;
+}
+.advice-title strong {
+  font-weight: 550;
+}
+.advice-title > span {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  background: color-mix(in srgb, var(--key) 10%, transparent);
+  border-radius: 5px;
+  color: var(--blue);
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+}
+.region-advice.applied {
+  background: var(--panel);
+}
+.region-advice.applied .advice-title > span {
+  color: var(--good);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+.region-advice.caution {
+  background: color-mix(in srgb, var(--warn) 5%, var(--surface));
+}
+.region-advice.caution .advice-title > span {
+  background: color-mix(in srgb, var(--warn) 15%, transparent);
+  color: light-dark(#995a0d, #efb46a);
+}
+.region-advice small {
+  font-size: 11.5px;
+  margin-top: 2px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.region-advice .btn {
+  padding: 0 11px;
+  height: 30px;
+  font-size: 12.5px;
+  color: var(--blue);
+  font-weight: 510;
+}
+.region-review,
+.region-pick-again,
+.undo-region {
+  padding: 5px;
+  border-radius: 6px;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--blue);
+  white-space: nowrap;
+  flex: none;
+  height: 28px;
+}
+.region-review:hover,
+.region-pick-again:hover,
+.undo-region:hover {
+  background: var(--hover);
+}
+.undo-region {
+  color: var(--sub);
+  width: 27px;
+  justify-content: center;
+}
+.region-pick-again {
+  color: var(--sub);
+  gap: 4px;
+}
+.region-pick-again svg {
+  color: var(--good);
+}
+.container-editor .editor-pane:has(.editor-sources) {
+  gap: 11px;
+}
+.container-editor .editor-pane:has(.editor-sources) .pick-method button {
+  padding-block: 10px;
+}
+.container-editor .editor-pane:has(.editor-sources) .pick-nodes {
+  min-height: 92px;
+}
+.region-review-layer .shade {
+  background: color-mix(in srgb, var(--shade) 88%, transparent);
+  backdrop-filter: blur(2px);
+}
+.region-review-sheet .modal-body {
+  padding-top: 6px;
+}
+.review-location {
+  padding: 13px 15px;
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--nav) 46%, var(--surface));
+}
+.review-location .row {
+  gap: 9px;
+}
+.review-location strong,
+.review-model strong {
+  font-size: 13px;
+  font-weight: 570;
+}
+.review-location small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.region-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 16px;
+  row-gap: 10px;
+  margin: 12px 0 0;
+}
+.region-details dt {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.region-details dd {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.review-note {
+  font-size: 11.5px;
+  color: var(--sub);
+  margin: 11px 0 0;
+  line-height: 1.45;
+}
+.review-model {
+  margin-top: 16px;
+}
+.review-caption {
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 10px 0;
+  color: var(--muted);
+}
+.review-device {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+  margin: 0;
+  row-gap: 10px;
+}
+.review-device .wide dd {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.region-settings-find .searchbox {
+  max-width: 335px;
+  flex: 1;
+  min-width: 195px;
+}
+.region-settings-find small {
+  white-space: nowrap;
+}
+.region-settings-list {
+  flex: none;
+  overflow: hidden;
+}
+.region-settings-list .coords {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.region-settings-list .setting-row > div > small {
+  padding-left: 29px;
+}
+.setting-place-name {
+  gap: 9px;
+}
+.region-settings-find .region-pages button {
+  font-size: 18px;
+}
+@media (max-height: 666px) {
+  .container-editor .editor-pane:has(.editor-sources) {
+    gap: 8px;
+    padding-top: 5px;
+    padding-bottom: 10px;
+  }
+  .container-editor .editor-pane:has(.editor-sources) .pick-method button {
+    padding-block: 8px;
+  }
+  .container-editor .editor-pane:has(.editor-sources) .region-advice {
+    height: 49px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .region-menu {
+    animation: none;
+  }
+}

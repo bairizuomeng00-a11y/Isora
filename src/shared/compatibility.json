@@ -1,0 +1,8 @@
+{
+  "electronName": "Isora",
+  "bundleId": "local.isora.browser",
+  "containerFiles": [],
+  "containerFormats": [],
+  "nodeFilter": "isora.node-filter.v1",
+  "nodeCities": "isora.node-cities.v1"
+}

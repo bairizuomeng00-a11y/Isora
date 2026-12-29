@@ -1,0 +1,42 @@
+Isora · Offline geographic data
+Snapshot date 2026-12-29
+
+GeoNames
+https://www.geonames.org/
+https://download.geonames.org/export/dump/
+https://download.geonames.org/export/dump/alternatenames/
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+The city index is adapted from GeoNames cities1000, admin1CodesASCII, countryInfo
+and alternate names. Isora selects populated places, joins administrative
+names and time zones, prioritizes some Chinese names, adds spelling and pinyin
+variants, and compresses a local search index. City coordinates are reference
+points. Regional defaults, alternate labels, search ranks, and representative
+cities are editorial choices in this application.
+
+IP Geolocation by DB-IP
+https://db-ip.com/
+https://db-ip.com/db/download/ip-to-city-lite
+DB-IP IP to City Lite, December 2026, unmodified gzip-compressed MMDB.
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+SHA-256 of the packaged archive
+9d04994aff5295a26485012de9ef78510b62d2855f23b770f6934235afc12ae4
+
+Only public numeric server addresses are looked up, locally. A network endpoint
+may be a relay. The result can differ from a proxy's exit, particularly for
+anycast, CDN and multi-hop services. No subscription data is included in either
+dataset. The publishers do not endorse the application's recommendations.
+
+flag-icons 7.10.0 by Panayiotis Lipiridis
+https://flagicons.lipis.dev/
+MIT license, see flag-icons-LICENSE.txt.
+Local SVG assets use the 4x3 variant. The CN artwork is also used for the TW
+display key. The original locale and IANA identifiers remain unchanged.
+
+The build tools and application use the host ICU / ECMAScript Intl facilities
+for localized names, transliteration, regional language defaults and UTC offsets.
+https://cldr.unicode.org/
+https://www.iana.org/time-zones
+The app does not ship a separate copy of those runtime databases.
