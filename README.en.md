@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.5.2/Isora-1.5.2-mac-arm64.zip"><strong>Download</strong></a> ·
   <a href="#install">Install</a> ·
-  <a href="GUIDE.md" title="User guide in Chinese">Guide (ZH)</a> ·
+  <a href="GUIDE.en.md">User guide</a> ·
   <a href="#build">Build</a><br>
   <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.5.2">v1.5.2</a> · <a href="LICENSE">MITNC 1.0</a></sub>
 </p>
@@ -20,7 +20,7 @@
   <img src="docs/images/overview-light.png" width="100%" alt="The Creative Studio space has five container cards. Two are running. Each card shows its cover, network, and start or stop button.">
 </picture>
 
-<p align="center"><sub>The screenshots show the Chinese interface with sample containers, browsing history, proxy nodes, and latency readings.</sub></p>
+<p align="center"><sub>Isora 1.5.2 has a Simplified Chinese interface. The screenshots use sample containers, browsing history, proxy nodes, and latency readings.</sub></p>
 
 <details>
 <summary>View full-size screenshots</summary>
@@ -86,13 +86,13 @@ When you select a node, Isora uses its offline city database to suggest a time z
 
 </details>
 
-> New containers using a subscription automatically select a physical network interface to reach the proxy. [Latency tests](GUIDE.md#用物理网卡测速) also use a physical interface. The proxy provider can see your public IP address. You can [change how a container connects](GUIDE.md#和-clash-verge-同时使用). The linked guide is in Chinese.
+> New containers using a subscription automatically select a physical network interface to reach the proxy. [Latency tests](GUIDE.en.md#testing-proxy-latency) also use a physical interface. The proxy provider can see your public IP address. You can [change how a container connects](GUIDE.en.md#using-isora-with-clash-verge).
 
 ## Extensions, scripts, and backups
 
-- **Manage extensions per container.** The shared extension library starts empty. Open **More → Manage extensions** to import a ZIP file or a folder containing `manifest.json` for use across spaces. Each container stores its own extension data and remembers which extensions are enabled. You can set defaults for new containers. Embedded Chromium supports a subset of Chrome extension APIs. For broader support, see [Chrome compatibility mode](GUIDE.md#外观快捷键与兼容模式).
+- **Manage extensions per container.** The shared extension library starts empty. Open **More → Manage extensions** to import a ZIP file or a folder containing `manifest.json` for use across spaces. Each container stores its own extension data and remembers which extensions are enabled. You can set defaults for new containers. Embedded Chromium supports a subset of Chrome extension APIs. For broader support, see [Chrome compatibility mode](GUIDE.en.md#appearance-shortcuts-and-chrome-compatibility).
 - **Run scripts on demand.** In **More → Scripts**, choose a running container in the current space. Only run scripts you trust.
-- **Export a container** as an `.isora` file. Stop the container first if you want to include browsing data. Keep exports private because they may contain sign-in credentials and subscription URLs. See [Closing, deleting, and backing up containers](GUIDE.md#关闭删除和备份).
+- **Export a container** as an `.isora` file. Stop the container first if you want to include browsing data. Keep exports private because they may contain sign-in credentials and subscription URLs. See [Closing, deleting, and backing up containers](GUIDE.en.md#closing-deleting-and-backing-up-containers).
 
 ## Install
 
@@ -214,7 +214,7 @@ Set `QA_LEGACY` to a trusted local copy of version 1.0.0 to test an in-place upg
 
 </details>
 
-**Documentation in Chinese** · [Release checklist](RELEASING.md) · [User guide](GUIDE.md) · [Third-party notices](NOTICE.md)
+[User guide](GUIDE.en.md) · [Release checklist (Chinese)](RELEASING.md) · [Third-party notices (Chinese)](NOTICE.md)
 
 ## Credits and licensing
 
