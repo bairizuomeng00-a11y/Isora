@@ -65,8 +65,11 @@
   gap: 14px;
 }
 .sourcebar > .row:first-child {
-  flex: 0 1 auto;
+  flex: none;
   gap: 5px;
+}
+.source-description > span + span::before {
+  content: ' · ';
 }
 .source-usage {
   gap: 6px;

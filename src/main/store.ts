@@ -1,3 +1,4 @@
+import { tr, languagePreference } from '../shared/i18n';
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,6 +55,7 @@ export function initStore(): void {
 
 const DEFAULT_CONFIG: AppConfig = {
   theme: 'light',
+  uiLanguage: 'system',
   geoRules: [
     { id: 'Shanghai', name: '🇨🇳 中国-上海', latitude: 31.2304, longitude: 121.4737, builtin: true },
     { id: 'Beijing', name: '🇨🇳 中国-北京', latitude: 39.9042, longitude: 116.4074, builtin: true },
@@ -91,7 +93,12 @@ const DEFAULT_CONFIG: AppConfig = {
       timezoneId: 'America/Los_Angeles',
       builtin: true,
     },
-    { id: 'America/Chicago', name: '🇺🇸 美国中部 (UTC-6/-5)', timezoneId: 'America/Chicago', builtin: true },
+    {
+      id: 'America/Chicago',
+      name: '🇺🇸 美国中部 (UTC-6/-5)',
+      timezoneId: 'America/Chicago',
+      builtin: true,
+    },
     { id: 'Europe/London', name: '🇬🇧 英国时间 (UTC+0/+1)', timezoneId: 'Europe/London', builtin: true },
     { id: 'Europe/Paris', name: '🇫🇷 中欧时间 (UTC+1/+2)', timezoneId: 'Europe/Paris', builtin: true },
     { id: 'Europe/Berlin', name: '🇩🇪 德国时间 (UTC+1/+2)', timezoneId: 'Europe/Berlin', builtin: true },
@@ -105,8 +112,18 @@ const DEFAULT_CONFIG: AppConfig = {
     { id: 'Asia/Dubai', name: '🇦🇪 迪拜 (UTC+4)', timezoneId: 'Asia/Dubai', builtin: true },
     { id: 'Asia/Kolkata', name: '🇮🇳 印度 (UTC+5:30)', timezoneId: 'Asia/Kolkata', builtin: true },
     { id: 'Asia/Jakarta', name: '🇮🇩 雅加达 (UTC+7)', timezoneId: 'Asia/Jakarta', builtin: true },
-    { id: 'Asia/Kathmandu', name: '🇳🇵 加德满都 (UTC+5:45)', timezoneId: 'Asia/Kathmandu', builtin: true },
-    { id: 'America/Toronto', name: '🇨🇦 多伦多 (UTC-5/-4)', timezoneId: 'America/Toronto', builtin: true },
+    {
+      id: 'Asia/Kathmandu',
+      name: '🇳🇵 加德满都 (UTC+5:45)',
+      timezoneId: 'Asia/Kathmandu',
+      builtin: true,
+    },
+    {
+      id: 'America/Toronto',
+      name: '🇨🇦 多伦多 (UTC-5/-4)',
+      timezoneId: 'America/Toronto',
+      builtin: true,
+    },
     {
       id: 'America/Vancouver',
       name: '🇨🇦 温哥华 (UTC-8/-7)',
@@ -119,7 +136,12 @@ const DEFAULT_CONFIG: AppConfig = {
       timezoneId: 'America/Mexico_City',
       builtin: true,
     },
-    { id: 'America/Sao_Paulo', name: '🇧🇷 圣保罗 (UTC-3)', timezoneId: 'America/Sao_Paulo', builtin: true },
+    {
+      id: 'America/Sao_Paulo',
+      name: '🇧🇷 圣保罗 (UTC-3)',
+      timezoneId: 'America/Sao_Paulo',
+      builtin: true,
+    },
     { id: 'Europe/Rome', name: '🇮🇹 罗马 (UTC+1/+2)', timezoneId: 'Europe/Rome', builtin: true },
   ],
   chromePath: '',
@@ -134,7 +156,8 @@ function configPath(): string {
 }
 
 export function getConfig(): AppConfig {
-  return { ...DEFAULT_CONFIG, ...readJSON<AppConfig>(configPath(), DEFAULT_CONFIG) };
+  const config = { ...DEFAULT_CONFIG, ...readJSON<AppConfig>(configPath(), DEFAULT_CONFIG) };
+  return { ...config, uiLanguage: languagePreference(config.uiLanguage) };
 }
 
 export function saveConfig(config: AppConfig): AppConfig {
@@ -145,7 +168,7 @@ export function saveConfig(config: AppConfig): AppConfig {
 // ── Environments ──────────────────────────────────
 
 function envFilePath(id: string): string {
-  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw new Error('无效容器');
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw new Error(tr('无效容器'));
   return path.join(ENV_DIR, `${id}.json`);
 }
 
@@ -222,7 +245,7 @@ export function deleteSource(id: string): void {
 // ── Proxy Nodes ──────────────────────────────────
 
 function nodesFilePath(sourceId: string): string {
-  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(sourceId)) throw new Error('无效代理源');
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(sourceId)) throw new Error(tr('无效代理源'));
   return path.join(NODES_DIR, `${sourceId}.json`);
 }
 

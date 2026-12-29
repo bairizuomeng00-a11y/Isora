@@ -1,3 +1,5 @@
+import { cityLabel } from '../shared/regions';
+import { tr } from '../shared/i18n';
 import { FlagText, NodeCity, flagTextOnly } from './region-flag';
 import { AreaMenu } from './region-picker';
 import { useLocationLibrary, saveCityPreference } from './region-service';
@@ -60,7 +62,7 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
       return;
     }
     const count = result.sources.reduce((sum, s) => sum + s.nodeCount, 0);
-    a.toast('已导入 ' + result.sources.length + ' 个订阅 · ' + count + ' 个节点');
+    a.toast(tr('已导入 {0} 个订阅 · {1} 个节点', result.sources.length, count));
     close();
   };
   const submit = async () => {
@@ -73,7 +75,7 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
           ...(source.type === 'subscription' ? { url: value.trim() } : {}),
         });
         await a.refresh();
-        a.toast('已保存订阅 · ' + updated.nodeCount + ' 个节点');
+        a.toast(tr('已保存订阅 · {0} 个节点', updated.nodeCount));
         close();
       } else if (plan) {
         await apply(plan, [...selected]);
@@ -95,13 +97,13 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
   if (report)
     return (
       <Dialog
-        title="订阅导入结果"
+        title={tr('订阅导入结果')}
         close={close}
         width={510}
-        sub={'已导入 ' + report.sources.length + ' 个订阅 · ' + report.failed.length + ' 个失败'}
+        sub={tr('已导入 {0} 个订阅 · {1} 个失败', report.sources.length, report.failed.length)}
         footer={
           <Button className="primary" data-action="dismissImport" onClick={close}>
-            完成
+            {tr('完成')}
           </Button>
         }
       >
@@ -118,26 +120,27 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
   if (plan)
     return (
       <Dialog
-        title="确认导入订阅"
+        title={tr('确认导入订阅')}
         width={548}
         close={close}
         busy={busy}
-        sub="只获取勾选的来源。链接中的路径和凭据已隐藏。"
+        sub={tr('只获取勾选的来源。链接中的路径和凭据已隐藏。')}
         footer={
           <>
             <small className="fill">
-              {selected.size} 个已选
+              {selected.size}
+              {tr(' 个已选')}
               {plan.entries.length > valid.length
-                ? ' · ' + (plan.entries.length - valid.length) + ' 个跳过'
+                ? tr(' · {0} 个跳过', plan.entries.length - valid.length)
                 : ''}
             </small>
             {data.plan ? (
               <Button onClick={close} disabled={busy}>
-                取消
+                {tr('取消')}
               </Button>
             ) : (
               <Button onClick={() => setPlan(undefined)} disabled={busy}>
-                返回修改
+                {tr('返回修改')}
               </Button>
             )}
             <Button
@@ -147,7 +150,7 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
               className="primary"
               onClick={submit}
             >
-              {busy ? '正在导入' : '导入所选'}
+              {busy ? tr('正在导入') : tr('导入所选')}
             </Button>
           </>
         }
@@ -163,7 +166,7 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
               checked={valid.length > 0 && selected.size === valid.length}
               onChange={(e) => select(new Set(e.target.checked ? valid.map((i) => i.index) : []))}
             />
-            全选可用订阅
+            {tr('全选可用订阅')}
           </label>
           {plan.entries.map((item) => (
             <label className={'row import-entry ' + (item.skip ? 'skipped' : '')} key={item.index}>
@@ -198,14 +201,14 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
     );
   return (
     <Dialog
-      title={source ? '编辑订阅源' : '添加订阅'}
+      title={source ? tr('编辑订阅源') : tr('添加订阅')}
       width={510}
       busy={busy}
       close={close}
       footer={
         <>
           <Button onClick={close} disabled={busy}>
-            取消
+            {tr('取消')}
           </Button>
           <Button
             data-action="confirmSub"
@@ -214,22 +217,22 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
             className="primary"
             onClick={submit}
           >
-            {source ? '保存' : multiline ? '检查链接' : '获取节点'}
+            {source ? tr('保存') : multiline ? tr('检查链接') : tr('获取节点')}
           </Button>
         </>
       }
     >
       <div className="edit-form">
         {source?.type === 'file' ? (
-          <p className="note break">{value || '由容器包导入'}</p>
+          <p className="note break">{value || tr('由容器包导入')}</p>
         ) : (
           <div className="field">
             <div className="row">
               <label htmlFor="sub-links" className="label fill">
-                Clash / Mihomo 订阅链接
+                {tr('Clash / Mihomo 订阅链接')}
               </label>
               <Icon
-                title={show ? '隐藏链接' : '显示链接'}
+                title={show ? tr('隐藏链接') : tr('显示链接')}
                 icon={show ? EyeOff : Eye}
                 onClick={() => reveal(!show)}
               />
@@ -242,7 +245,7 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
               rows={source ? 2 : 4}
               autoComplete="off"
               spellCheck={false}
-              placeholder={source ? 'https://…' : '每行一个链接，也可在链接前加名称和空格'}
+              placeholder={source ? 'https://…' : tr('每行一个链接，也可在链接前加名称和空格')}
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => {
                 if (
@@ -258,17 +261,19 @@ export function SourceEditor({ data, close }: { data: EditorData; close: () => v
             />
           </div>
         )}
-        <Field label="名称">
+        <Field label={tr('名称')}>
           <input
             value={name}
             disabled={multiline}
             maxLength={100}
             onChange={(e) => rename(e.target.value)}
-            placeholder={multiline ? '批量导入使用每行的名称或域名' : '选填，默认使用域名'}
+            placeholder={multiline ? tr('批量导入使用每行的名称或域名') : tr('选填，默认使用域名')}
           />
         </Field>
         <p className="note">
-          订阅需要返回含 proxies 节点列表的 YAML。链接和节点凭据保存在本机，分享容器包前请检查内容。
+          {tr(
+            '订阅需要返回含 proxies 节点列表的 YAML。链接和节点凭据保存在本机，分享容器包前请检查内容。',
+          )}
         </p>
       </div>
     </Dialog>
@@ -310,7 +315,7 @@ export function Proxy() {
       }
       await a.refresh();
       setProblems(failed);
-      if (!failed.length) a.toast('已更新 ' + canRefresh.length + ' 个订阅 · ' + count + ' 个节点');
+      if (!failed.length) a.toast(tr('已更新 {0} 个订阅 · {1} 个节点', canRefresh.length, count));
     } catch (e) {
       a.fail(e);
     } finally {
@@ -319,15 +324,15 @@ export function Proxy() {
   };
   const remove = () =>
     a.confirm(
-      '移除「' + s.name + '」？',
-      '此订阅源下的节点会被移除，使用这些节点的容器需重新选择代理。',
+      tr('移除「{0}」？', s.name),
+      tr('此订阅源下的节点会被移除，使用这些节点的容器需重新选择代理。'),
       async () => {
         await api.proxyDeleteSource(s.id);
         pick('');
         setProblems([]);
         await a.refresh();
       },
-      '移除',
+      tr('移除'),
       true,
     );
   useEffect(() => {
@@ -335,35 +340,43 @@ export function Proxy() {
   }, [scope, view.filter, view.order]);
   return (
     <div className="page proxy-page">
-      <Header title="代理与订阅">
+      <Header title={tr('代理与订阅')}>
         <Button
           data-action="core"
           className={'core-button ' + (a.hasUpdate ? 'tinted' : '')}
-          title="Mihomo 内核与订阅设置"
+          title={[tr('Mihomo 内核与订阅设置'), a.core?.version, a.hasUpdate && tr('可更新')]
+            .filter(Boolean)
+            .join(' · ')}
           onClick={() => a.show('core')}
         >
           <i className={'dot ' + (a.hasUpdate || !a.core?.version ? 'warn' : 'green')} />
-          Mihomo {a.hasUpdate ? '可更新' : a.core?.version || '未安装'}
+          Mihomo
+          <span className="core-version">
+            {' '}
+            {a.hasUpdate ? tr('可更新') : a.core?.version || tr('未安装')}
+          </span>
         </Button>
         <Button icon={FileUp} busy={reading} onClick={upload} data-action="importFile">
-          导入文件
+          {tr('导入文件')}
         </Button>
         <Button icon={Plus} className="primary" onClick={add} data-action="addSub">
-          添加订阅
+          {tr('添加订阅')}
         </Button>
       </Header>
       {!sources.length ? (
         <Empty
           icon={Network}
-          title="从订阅添加代理节点"
-          sub="粘贴多条订阅链接，或导入 TXT 链接列表、Clash YAML 文件。不同容器可以同时使用不同订阅。"
+          title={tr('从订阅添加代理节点')}
+          sub={tr(
+            '粘贴多条订阅链接，或导入 TXT 链接列表、Clash YAML 文件。不同容器可以同时使用不同订阅。',
+          )}
         >
           <div className="row">
             <Button icon={FileInput} onClick={upload} busy={reading}>
-              导入文件
+              {tr('导入文件')}
             </Button>
             <Button icon={Link2} onClick={add}>
-              粘贴链接
+              {tr('粘贴链接')}
             </Button>
           </div>
         </Empty>
@@ -376,26 +389,31 @@ export function Proxy() {
                 <>
                   <Icon
                     icon={Pencil}
-                    title="编辑订阅源"
+                    title={tr('编辑订阅源')}
                     disabled={refreshing}
                     onClick={() => a.show('source', { s })}
                   />
-                  <Icon icon={Trash2} title="移除订阅源" disabled={refreshing} onClick={remove} />
+                  <Icon icon={Trash2} title={tr('移除订阅源')} disabled={refreshing} onClick={remove} />
                 </>
               )}
             </div>
-            <span className="source-description cut">
-              {s
-                ? (s.type === 'file' ? '本地文件' : '远程订阅') + ' · ' + time(s.lastUpdated) + ' 更新'
-                : sources.length + ' 个订阅'}
+            <span className="source-description">
+              {s ? (
+                <>
+                  <span>{s.type === 'file' ? tr('本地文件') : tr('远程订阅')}</span>
+                  <span>{tr('{0} 更新', time(s.lastUpdated))}</span>
+                </>
+              ) : (
+                tr('{0} 个订阅', sources.length)
+              )}
             </span>
             <div className="fill" />
             <span
               className="row source-usage"
-              title={s ? '正在使用该来源的容器数量' : '当前被运行中容器使用的订阅数量'}
+              title={s ? tr('正在使用该来源的容器数量') : tr('当前被运行中容器使用的订阅数量')}
             >
               <i className={'dot ' + (nUsing ? 'green' : '')} />
-              {s ? nUsing + ' 个容器使用中' : nUsing + ' 个订阅使用中'}
+              {s ? tr('{0} 个容器使用中', nUsing) : tr('{0} 个订阅使用中', nUsing)}
             </span>
             <Button
               icon={RefreshCw}
@@ -404,20 +422,20 @@ export function Proxy() {
               data-action="refreshSource"
               onClick={update}
             >
-              {s ? '刷新' : '全部刷新'}
+              {s ? tr('刷新') : tr('全部刷新')}
             </Button>
           </div>
           {problems.length > 0 && (
             <div className="row import-warning">
               <div className="fill">
-                <strong>{problems.length} 个来源刷新失败，已保留原节点</strong>
+                <strong>{tr('{0} 个来源刷新失败，已保留原节点', problems.length)}</strong>
                 {problems.map((p, i) => (
                   <p key={i}>
                     {p.name} · {p.reason}
                   </p>
                 ))}
               </div>
-              <Button onClick={() => setProblems([])}>知道了</Button>
+              <Button onClick={() => setProblems([])}>{tr('知道了')}</Button>
             </div>
           )}
           <NodeToolbar view={view} disabled={refreshing} />
@@ -425,20 +443,23 @@ export function Proxy() {
             <table className="node-table">
               <thead>
                 <tr>
-                  <th>节点名称</th>
-                  <th title="根据节点名称和离线入口 IP 推荐，点击城市可更改">推荐城市</th>
-                  <th>订阅来源</th>
-                  <th>类型</th>
-                  <th>地址</th>
-                  <th>延迟{view.order === 'delay' ? ' ↑' : ''}</th>
-                  <th>操作</th>
+                  <th>{tr('节点名称')}</th>
+                  <th title={tr('根据节点名称和离线入口 IP 推荐，点击城市可更改')}>{tr('推荐城市')}</th>
+                  <th>{tr('订阅来源')}</th>
+                  <th>{tr('类型')}</th>
+                  <th>{tr('地址')}</th>
+                  <th>
+                    {tr('延迟')}
+                    {view.order === 'delay' ? ' ↑' : ''}
+                  </th>
+                  <th>{tr('操作')}</th>
                 </tr>
               </thead>
               <tbody>
                 {list.map((n) => (
                   <tr key={n.id} data-node={n.id}>
                     <td className="cut" title={flagTextOnly(n.name)}>
-                      {used.has(n.id) && <i className="dot green" title="容器正在使用" />}
+                      {used.has(n.id) && <i className="dot green" title={tr('容器正在使用')} />}
                       <FlagText text={n.name} />
                     </td>
                     <td className="node-city-cell">
@@ -446,24 +467,27 @@ export function Proxy() {
                         type="button"
                         className="node-city-button"
                         disabled={library.loading}
-                        title="指定这个节点的推荐城市，不会修改现有容器"
+                        title={tr('指定这个节点的推荐城市，不会修改现有容器')}
                         aria-haspopup="dialog"
-                        aria-label={
-                          '调整推荐城市 · ' + (library.hints[n.id]?.places[0]?.city || '选择地点')
-                        }
+                        aria-label={tr(
+                          '调整推荐城市 · {0}',
+                          cityLabel(library.hints[n.id]?.places[0]) || tr('选择地点'),
+                        )}
                         onClick={(ev) => choose({ id: n.id, anchor: ev.currentTarget })}
                       >
                         {library.hints[n.id]?.places.length ? (
                           <NodeCity hint={library.hints[n.id]} />
                         ) : (
-                          <span className="muted">{library.loading ? '识别中…' : '选择地点'}</span>
+                          <span className="muted">
+                            {library.loading ? tr('识别中…') : tr('选择地点')}
+                          </span>
                         )}
                       </button>
                     </td>
                     <td className="cut muted">
                       <button
                         className="node-link cut"
-                        title={'查看订阅 · ' + flagTextOnly(labels.get(n.sourceId) || '')}
+                        title={tr('查看订阅 · {0}', flagTextOnly(labels.get(n.sourceId) || ''))}
                         onClick={() => pick(n.sourceId)}
                       >
                         <FlagText text={labels.get(n.sourceId) || ''} />
@@ -482,14 +506,14 @@ export function Proxy() {
                         <Icon
                           icon={Activity}
                           data-action="measureOne"
-                          aria-label="测速"
-                          title={'测速 · ' + probeHint}
+                          aria-label={tr('测速')}
+                          title={tr('测速 · {0}', probeHint())}
                           disabled={!!a.measuring || refreshing}
                           onClick={() => a.measure([n])}
                         />
                         <Icon
                           icon={Pencil}
-                          title="编辑节点"
+                          title={tr('编辑节点')}
                           disabled={refreshing}
                           onClick={() => a.show('node', { n })}
                         />
@@ -508,22 +532,22 @@ export function Proxy() {
                 anchor={choice.anchor}
                 close={() => choose(null)}
                 value={current?.places[0]?.id || ''}
-                resetText={current?.source === 'custom' ? '恢复自动推荐' : undefined}
+                resetText={current?.source === 'custom' ? tr('恢复自动推荐') : undefined}
                 onSelect={(item) => {
                   const ok = saveCityPreference(choice.id, item.id, a.nodes);
                   if (ok)
                     a.toast(
                       item.reset
-                        ? '已恢复自动推荐'
-                        : '推荐城市已设为' + item.place?.city + '，已有容器不受影响',
+                        ? tr('已恢复自动推荐')
+                        : tr('推荐城市已设为{0}，已有容器不受影响', cityLabel(item.place)),
                     );
-                  else a.toast('无法保存城市，请稍后重试', true);
+                  else a.toast(tr('无法保存城市，请稍后重试'), true);
                 }}
               />
             )}
             {!list.length && (
-              <Empty title="没有匹配的节点" icon={Search}>
-                {view.filter.query && <Button onClick={view.clear}>清空筛选</Button>}
+              <Empty title={tr('没有匹配的节点')} icon={Search}>
+                {view.filter.query && <Button onClick={view.clear}>{tr('清空筛选')}</Button>}
               </Empty>
             )}
           </div>

@@ -8,11 +8,11 @@
 <p align="center">Stay signed in to multiple accounts in one window, each with its own tabs and network settings.</p>
 
 <p align="center">
-  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.5.2/Isora-1.5.2-mac-arm64.zip"><strong>Download</strong></a> ·
+  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip"><strong>Download</strong></a> ·
   <a href="#install">Install</a> ·
   <a href="GUIDE.en.md">User guide</a> ·
   <a href="#build">Build</a><br>
-  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.5.2">v1.5.2</a> · <a href="LICENSE">MITNC 1.0</a></sub>
+  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.6.0">v1.6.0</a> · <a href="LICENSE">MITNC 1.0</a></sub>
 </p>
 
 <picture>
@@ -20,7 +20,7 @@
   <img src="docs/images/overview-light.png" width="100%" alt="The Creative Studio space has five container cards. Two are running. Each card shows its cover, network, and start or stop button.">
 </picture>
 
-<p align="center"><sub>Isora 1.5.2 has a Simplified Chinese interface. The screenshots use sample containers, browsing history, proxy nodes, and latency readings.</sub></p>
+<p align="center"><sub>Isora is available in English and Simplified Chinese. Screenshots show the Chinese interface with sample containers, browsing history, proxy nodes, and latency readings.</sub></p>
 
 <details>
 <summary>View full-size screenshots</summary>
@@ -48,11 +48,13 @@
   <img src="docs/images/browser-light.png" width="100%" alt="The Developer Docs container shows three website tabs on the left and bookmarks for GitHub, MDN, and Apple on the new tab page.">
 </picture>
 
-In **Settings → General**, choose Light, Dark, or System. You can also turn on **Reopen previous tabs**. Restoring tabs reloads each page, so you may lose unsaved form entries. If a session has expired, you’ll need to sign in again.
+**App language** · Go to **Settings → General → App language** (设置 → 通用 → 界面语言). Choose **Follow System**, **简体中文**, or **English**. By default, Isora follows the first language in macOS. It uses Simplified Chinese for Chinese languages and English for all others. Changes take effect immediately and persist after you quit. Your tabs stay open and each container keeps its website language and time zone.
+
+In **Settings → General**, choose Light, Dark, or Follow System for the theme. You can also turn on **Restore previous tabs**. Restoring tabs reloads each page, so you may lose unsaved form entries. If a session has expired, you’ll need to sign in again.
 
 ## Find a tab across spaces
 
-Forgot where you opened a document? In **Dashboard** (仪表盘), select **All spaces** (所有空间) and search for the site. For example, search for `github.com`, expand the result, and click **Locate tab** (定位标签) to jump back to the page in Developer Docs. If the tab is closed, you can still open its container.
+Forgot where you opened a document? In **Dashboard** (仪表盘), select **All spaces** (所有空间) and search for the site. For example, search for `github.com`, expand the result, and click **Show tab** (定位标签) to jump back to the page in Developer Docs. If the tab is closed, you can still open its container.
 
 You can also limit the dashboard to the current space. Compare visits over the past 7 or 30 days and see the current tabs, bookmarks, and running containers. These figures come from the built-in browser on this Mac.
 
@@ -65,7 +67,7 @@ You can also limit the dashboard to the current space. Compare visits over the p
 
 Design can use the system network, Japanese Proofreading can use a Tokyo proxy, and Research can use a Vancouver proxy from a different subscription. All three containers can run at once. Each uses one connection at a time.
 
-1. Open **More → Proxies and subscriptions** (更多 → 代理与订阅). Paste several subscription URLs at once, import a list of links, or load a Clash or Mihomo YAML file.
+1. Open **More → Proxies & subscriptions** (更多 → 代理与订阅). Paste several subscription URLs at once, import a list of links, or load a Clash or Mihomo YAML file.
 2. In **All subscriptions**, filter by node name or suggested city. To find the Japanese nodes in the screenshot, search for `日本` in the name field, test the filtered nodes, and sort by latency. Running containers keep their selected nodes.
 3. On a container card, choose **… → Edit container → Network proxy**. Select a subscription and a node, then save. You can also enter an HTTP, HTTPS, or SOCKS5 proxy manually.
 
@@ -96,7 +98,7 @@ When you select a node, Isora uses its offline city database to suggest a time z
 
 ## Install
 
-1. On a Mac with Apple silicon, download [Isora 1.5.2](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.5.2/Isora-1.5.2-mac-arm64.zip) and check the archive against [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.5.2/SHA256SUMS.txt). This build uses an ad hoc signature and has not been notarized by Apple.
+1. On a Mac with Apple silicon, download [Isora 1.6.0](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip) and check the archive against [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/SHA256SUMS.txt). This build uses an ad hoc signature and has not been notarized by Apple.
 2. Unzip the archive and move `Isora.app` to `~/Applications/`. Finder displays the name **屿间** when the system language is Chinese.
 3. On first launch, the default space contains a Personal container and a Work container. Click either card to start browsing, or press <kbd>⌘ N</kbd> to create another container.
 
@@ -151,7 +153,7 @@ On macOS, Isora reads the local `proxyInterface` setting when a container using 
 
 - `src/main/subscription-delay.ts` handles checks for a single node, a filtered list, or all nodes. Each run selects one physical interface, groups nodes by subscription, and checks up to 10 nodes per group concurrently. The temporary process opens only a local control port protected by a random secret. It has no browser proxy port and defaults to `MATCH,REJECT`.
 - `src/main/proxy-guard/measurement.ts` verifies each node’s name, interface, and upstream before and after testing. Requests to [Mihomo’s latency API](https://wiki.metacubex.one/api/) specify `expected=204`. Isora also checks `extra[url].alive` for the target URL so a timed error response cannot count as a successful test. Proxy chains with an upstream, direct connections, and nodes that cannot bind to an interface appear as **Skipped**.
-- Isora checks the interface and local address before and after each batch and before saving the run. These checks stay in memory. A cancellation, disconnection, network change, or interface mismatch discards the run. Before saving, Isora compares each node with its original configuration and skips edited or deleted nodes. Older results without a verifiable physical interface stay on disk as **Retest required** and are excluded from the ranking.
+- Isora checks the interface and local address before and after each batch and before saving the run. These checks stay in memory. A cancellation, disconnection, network change, or interface mismatch discards the run. Before saving, Isora compares each node with its original configuration and skips edited or deleted nodes. Older results without a verifiable physical interface stay on disk as **Retest** and are excluded from the ranking.
 - `tests/subscriptions.cjs` checks temporary Mihomo configurations, HTTP 403 error pages, and independent connections. With two local test subscriptions, `tests/packaged.mjs` checks 124 nodes, restarts the app, and verifies 108 filtered results in the container editor.
 
 ### Offline location data

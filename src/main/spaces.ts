@@ -1,3 +1,4 @@
+import { tr, uiLocale } from '../shared/i18n';
 import {
   app,
   WebContentsView,
@@ -113,7 +114,9 @@ function normalizeState(data: any) {
 async function dashboard(data: { scope?: string; days?: number }) {
   const { index, envs } = library();
   const runtimes = getAllRuntimes();
-  const included = envs.filter((e) => data.scope === 'all' || index.membership[e.id] === index.selectedId);
+  const included = envs.filter(
+    (e) => data.scope === 'all' || index.membership[e.id] === index.selectedId,
+  );
   const entries: Activity[] = [];
   // Read only browser state, never the profile's cookie jar or site storage.
   for (let start = 0; start < included.length; start += 12) {
@@ -171,7 +174,7 @@ function packet(s: Container) {
       id: t.id,
       url: t.home ? '' : t.url,
       home: t.home,
-      title: t.title || '新标签页',
+      title: t.title || tr('新标签页'),
       loading: t.loading,
       error: t.error,
       back: t.wc.navigationHistory.canGoBack(),
@@ -258,7 +261,10 @@ async function preview(s: Container) {
   try {
     const capture = Promise.all([
       includeFrame
-        ? win.webContents.capturePage({ x: 6, y: 6, width: w - 12, height: h - 12 }, { stayHidden: true })
+        ? win.webContents.capturePage(
+            { x: 6, y: 6, width: w - 12, height: h - 12 },
+            { stayHidden: true },
+          )
         : null,
       !t.home ? t.wc.capturePage(undefined, { stayHidden: true }) : null,
     ]);
@@ -414,7 +420,7 @@ async function visit(s: Container, t: Tab, target: string) {
     await t.wc.loadURL(target);
   } catch (e) {
     if (!tabAlive(t) || e.code === 'ERR_ABORTED' || e.errno === -3 || t.error || s.closed) return;
-    t.error = e.code || '页面无法载入';
+    t.error = e.code || tr('页面无法载入');
     t.loading = false;
     update(s);
     layout();
@@ -424,11 +430,13 @@ function allowed(s: Container, url: string) {
   if (url === 'about:blank' || webUrl(url) || /^blob:https?:\/\//i.test(url)) return true;
   return (
     /^chrome-extension:\/\//.test(url) &&
-    s.session.extensions.getAllExtensions().some((e) => url.startsWith('chrome-extension://' + e.id + '/'))
+    s.session.extensions
+      .getAllExtensions()
+      .some((e) => url.startsWith('chrome-extension://' + e.id + '/'))
   );
 }
 function makeTab(s: Container, url = '', activate = true, lazy = false, existing?: WebContents): Tab {
-  if (s.closed) throw Error('容器已停止');
+  if (s.closed) throw Error(tr('容器已停止'));
   const view = new WebContentsView({
     webPreferences: {
       session: s.session,
@@ -466,7 +474,7 @@ function makeTab(s: Container, url = '', activate = true, lazy = false, existing
   t.ready = apply(t, s, !existing).catch((e) => {
     console.warn('Tab preparation:', e.message);
     if (tabAlive(t)) {
-      t.error = '无法初始化容器参数';
+      t.error = tr('无法初始化容器参数');
       update(s);
       layout();
     }
@@ -546,7 +554,11 @@ function makeTab(s: Container, url = '', activate = true, lazy = false, existing
         history.clear();
     }
     change(u);
-    if (s.proxy?.line && isMihomoRunning(s.env.id) && (!s.runtime.proxyInterface || boundInterface(s.env.id)))
+    if (
+      s.proxy?.line &&
+      isMihomoRunning(s.env.id) &&
+      (!s.runtime.proxyInterface || boundInterface(s.env.id))
+    )
       report(s);
   });
   wc.on('did-navigate-in-page', (_, u, main) => {
@@ -572,7 +584,7 @@ function makeTab(s: Container, url = '', activate = true, lazy = false, existing
   wc.on('did-fail-load', async (_, code, desc, url, main) => {
     if (!main || code === -3 || !tabAlive(t) || s.closed || t.home) return;
     t.url = allowed(s, url) ? url : t.url;
-    t.error = desc || '网络错误 ' + code;
+    t.error = desc || tr('网络错误 {0}', code);
     t.loading = false;
     update(s);
     layout();
@@ -604,7 +616,7 @@ function makeTab(s: Container, url = '', activate = true, lazy = false, existing
   });
   wc.on('render-process-gone', () => {
     if (!t.closed) {
-      t.error = '此标签页已停止运行';
+      t.error = tr('此标签页已停止运行');
       t.loading = false;
       update(s);
       layout();
@@ -654,7 +666,7 @@ export function getCdpClient(id: string) {
   return {
     runScript: async (code: string) => {
       const t = tabOf(s);
-      if (!t || t.home || !webUrl(t.url)) throw Error('请先在容器打开网页');
+      if (!t || t.home || !webUrl(t.url)) throw Error(tr('请先在容器打开网页'));
       return { result: await t.wc.executeJavaScript(code, true) };
     },
   };
@@ -673,14 +685,14 @@ export function launchEnv(
     if (closing.has(id)) await closing.get(id);
     const sp = opened.get(id);
     if (sp) {
-      if (outside) throw Error('请先停止应用内容器');
+      if (outside) throw Error(tr('请先停止应用内容器'));
       if (!background && sp !== current()) await front(sp);
       return sp.runtime;
     }
-    if (external.getRuntime(id)) throw Error('请先停止兼容模式');
+    if (external.getRuntime(id)) throw Error(tr('请先停止兼容模式'));
     const start = home ? address(home) : '';
     if (outside) {
-      if (!chrome || !fs.existsSync(chrome)) throw Error('请先在设置中选择 Chrome 可执行文件');
+      if (!chrome || !fs.existsSync(chrome)) throw Error(tr('请先在设置中选择 Chrome 可执行文件'));
       const result = await external.launchEnv(env, chrome, start, (id, r) =>
         notify(id, { ...r, external: true }),
       );
@@ -696,7 +708,7 @@ export function launchEnv(
         routeStatus(id),
       );
       const server = proxy.args.find((x) => x.startsWith('--proxy-server='))?.split('=')[1];
-      if (env.proxyMode && !server) throw Error('代理不可用，已取消启动');
+      if (env.proxyMode && !server) throw Error(tr('代理不可用，已取消启动'));
       const ses = await prepareSession(env, server);
       const runtime = {
         envId: id,
@@ -709,7 +721,7 @@ export function launchEnv(
         networkLabel:
           proxy.line?.mode === 'mihomo'
             ? proxy.line.nodeName
-            : proxy.line?.label?.replace(/^\w+:\/\//, '') || '系统网络',
+            : proxy.line?.label?.replace(/^\w+:\/\//, '') || tr('系统网络'),
         launchedAt: new Date().toISOString(),
         proxyPort: proxy.socksPort,
       };
@@ -751,7 +763,7 @@ export function launchEnv(
 }
 const restarts = new Map<string, Promise<any>>();
 export async function restartEnvProxy(id: string) {
-  if (closing.has(id)) throw Error('当前容器正在停止');
+  if (closing.has(id)) throw Error(tr('当前容器正在停止'));
   if (restarts.has(id)) return restarts.get(id)!;
   const job = restart(id).finally(() => restarts.delete(id));
   restarts.set(id, job);
@@ -761,9 +773,9 @@ async function restart(id: string) {
   const s = opened.get(id);
   if (!s) return external.restartEnvProxy(id);
   const line = s.proxy?.line;
-  if (line?.mode !== 'mihomo') throw Error('仅可重启订阅代理');
+  if (line?.mode !== 'mihomo') throw Error(tr('仅可重启订阅代理'));
   await external.refreshNodeRoute(s.runtime, line);
-  if (s.closed || closing.has(id)) throw Error('容器正在停止');
+  if (s.closed || closing.has(id)) throw Error(tr('容器正在停止'));
   // Block all requests first. Embedded sessions can move to a fresh local
   // port. Never fall back to the Mac network if the new core fails.
   await suspend(id);
@@ -774,9 +786,9 @@ async function restart(id: string) {
       onRoute: routeStatus(id),
       onUnexpectedExit: () => offline(s),
     });
-    if (s.closed || closing.has(id)) throw Error('容器正在停止');
+    if (s.closed || closing.has(id)) throw Error(tr('容器正在停止'));
     await prepareSession(s.env, 'socks5://127.0.0.1:' + socksPort);
-    if (!isMihomoRunning(id)) throw Error('代理已停止');
+    if (!isMihomoRunning(id)) throw Error(tr('代理已停止'));
     s.proxy.socksPort = s.runtime.proxyPort = socksPort;
     s.runtime.proxyInterface = line.proxyInterface;
     s.runtime.boundInterface = boundInterface(id);
@@ -892,7 +904,7 @@ function showExtensionMenu(s: Container, t: Tab, anchor: { x?: number; y?: numbe
   }));
   if (items.length) items.push({ type: 'separator' });
   items.push({
-    label: '管理扩展…',
+    label: tr('管理扩展…'),
     click: () => {
       if (live()) send('shortcut', 'extensions');
     },
@@ -910,6 +922,7 @@ export function registerSpaces() {
       return {
         active,
         spaces: [...opened.values()].map(packet),
+        uiLocale: uiLocale(),
         coreUpdate: coreUpdates.state,
         version: app.getVersion(),
         engine: process.versions.chrome,
@@ -925,7 +938,7 @@ export function registerSpaces() {
         !isMihomoRunning(data.id) ||
         (runtime.proxyInterface && !boundInterface(data.id))
       )
-        throw Error('当前代理不可用，请检查节点连接');
+        throw Error(tr('当前代理不可用，请检查节点连接'));
       return probeEnvNode(data.id);
     }
     if (name === 'library') return library(data.action);
@@ -959,15 +972,15 @@ export function registerSpaces() {
     }
     if (name === 'pickChrome') {
       const r = await dialog.showOpenDialog(shellWindow(), {
-        title: '选择 Chrome 或 Chromium 应用',
+        title: tr('选择 Chrome 或 Chromium 应用'),
         properties: ['openFile'],
-        filters: [{ name: 'macOS 应用', extensions: ['app'] }],
+        filters: [{ name: tr('macOS 应用'), extensions: ['app'] }],
       });
       if (!r.canceled) {
         const base = r.filePaths[0];
         const target = path.join(base, 'Contents', 'MacOS', path.basename(base, '.app'));
         if (fs.existsSync(target)) return target;
-        throw Error('无法定位浏览器可执行文件，请手动填写');
+        throw Error(tr('无法定位浏览器可执行文件，请手动填写'));
       }
       return '';
     }
@@ -982,7 +995,7 @@ export function registerSpaces() {
       return catalogView();
     }
     if (name === 'listExt') {
-      if (!getEnv(data.id)) throw Error('容器不存在');
+      if (!getEnv(data.id)) throw Error(tr('容器不存在'));
       return extensions(data.id);
     }
     if (name === 'editExt') {
@@ -1029,7 +1042,8 @@ export function registerSpaces() {
     if (name === 'focus' && t.view.getVisible()) wc.focus();
     if (name === 'shellFocus') shellWindow().webContents.focus();
     if (name === 'find') {
-      if (data.text) wc.findInPage(data.text, { forward: data.forward !== false, findNext: !!data.again });
+      if (data.text)
+        wc.findInPage(data.text, { forward: data.forward !== false, findNext: !!data.again });
       else wc.stopFindInPage('clearSelection');
     }
     if (name === 'zoom')
@@ -1043,7 +1057,8 @@ export function registerSpaces() {
       if (found) s.saved.bookmarks = s.saved.bookmarks.filter((x: any) => x.url !== t.url);
       else s.saved.bookmarks.unshift({ title: t.title || t.url, url: t.url });
     }
-    if (name === 'unbookmark') s.saved.bookmarks = s.saved.bookmarks.filter((x: any) => x.url !== data.url);
+    if (name === 'unbookmark')
+      s.saved.bookmarks = s.saved.bookmarks.filter((x: any) => x.url !== data.url);
     if (name === 'history') return s.saved.history;
     if (name === 'clearHistory') {
       s.saved.history = [];

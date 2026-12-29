@@ -19,6 +19,8 @@ run_qa() {
   if grep -qE '^(FAILED|TIMEOUT)|UnhandledPromiseRejectionWarning:|AssertionError \[ERR_ASSERTION\]' "$output"; then exit 1; fi
 }
 key=$(uuidgen)
+run_qa "$key-language" "ISORA_SET=$key-language" ISORA_LOCALE=write
+run_qa "$key-language-reopen" "ISORA_SET=$key-language" ISORA_LOCALE=read
 run_qa "$key-write" "ISORA_SET=$key-data"
 run_qa "$key-read" "ISORA_SET=$key-data" ISORA_STAGE=read
 run_qa "$key-flow" "ISORA_SET=$key-flow" ISORA_FLOW=1

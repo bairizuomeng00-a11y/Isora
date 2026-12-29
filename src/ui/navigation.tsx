@@ -1,3 +1,4 @@
+import { tr, isEnglish } from '../shared/i18n';
 import { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
@@ -40,11 +41,12 @@ import {
 } from '../shared/workspaces';
 import { WorkspaceIconEditor, WorkspaceMark } from './workspace-icon';
 
-const moreItems = [
-  ['proxy', '代理与订阅', Globe2],
-  ['extensions', '扩展管理', Puzzle],
-  ['scripts', '脚本', CodeXml],
-] as const;
+const moreItems = () =>
+  [
+    ['proxy', tr('代理与订阅'), Globe2],
+    ['extensions', tr('扩展管理'), Puzzle],
+    ['scripts', tr('脚本'), CodeXml],
+  ] as const;
 
 function FolderPicker({ close }: { close: () => void }) {
   const a = useApp();
@@ -72,7 +74,7 @@ function FolderPicker({ close }: { close: () => void }) {
               {a.workspace.id === f.id && <Check size={15} className="tinted" />}
             </button>
             <Icon
-              title={'编辑空间 · ' + f.name}
+              title={tr('编辑空间 · {0}', f.name)}
               className="edit-folder"
               size={14}
               icon={Pencil}
@@ -82,7 +84,7 @@ function FolderPicker({ close }: { close: () => void }) {
         ))}
       </div>
       <hr />
-      <MenuItem icon={Plus} label="新建空间" data-action="newWorkspace" onClick={() => edit()} />
+      <MenuItem icon={Plus} label={tr('新建空间')} data-action="newWorkspace" onClick={() => edit()} />
     </>
   );
 }
@@ -103,7 +105,11 @@ export function Sidebar() {
           : { x: b.left, y: b.bottom + 5 };
     const right = document.querySelector('.heading')?.getBoundingClientRect().left ?? b.right + 24;
     const width =
-      type === 'folders' ? Math.min(244, Math.max(182, Math.floor(right - b.left - 12))) : b.width;
+      type === 'folders'
+        ? Math.min(244, Math.max(182, Math.floor(right - b.left - 12)))
+        : type === 'more' && isEnglish()
+          ? Math.max(196, b.width)
+          : b.width;
     setMenu({ type, pos, e, width });
   }
   useEffect(() => {
@@ -115,7 +121,7 @@ export function Sidebar() {
     close();
   }, [a.modal, a.page, a.workspace.id]);
   const items = [...a.envs].sort((x, y) => Number(!!y.pinned) - Number(!!x.pinned));
-  const activeMore = moreItems.some(([key]) => key === a.page);
+  const activeMore = moreItems().some(([key]) => key === a.page);
   return (
     <aside className="sidebar mac">
       <div className="traffic drag" />
@@ -124,18 +130,18 @@ export function Sidebar() {
         data-action="workspace"
         aria-haspopup="true"
         aria-expanded={folders}
-        title={'切换空间 · ' + a.workspace.name}
+        title={tr('切换空间 · {0}', a.workspace.name)}
         onClick={(e) => open('folders', e)}
       >
         <WorkspaceMark value={a.workspace} />
         <span className="fill cut">{a.workspace.name}</span>
         <ChevronsUpDown size={15} className="muted" />
       </button>
-      <nav aria-label="主导航">
+      <nav aria-label={tr('主导航')}>
         {(
           [
-            ['dashboard', '仪表盘', LayoutDashboard],
-            ['spaces', '空间总览', LayoutGrid],
+            ['dashboard', tr('仪表盘'), LayoutDashboard],
+            ['spaces', tr('空间总览'), LayoutGrid],
           ] as const
         ).map(([id, title, I]) => (
           <button
@@ -157,12 +163,12 @@ export function Sidebar() {
           onClick={(e) => open('more', e)}
         >
           <Ellipsis size={17} />
-          <span className="fill">更多</span>
+          <span className="fill">{tr('更多')}</span>
           <ChevronDown className="more-arrow" size={14} />
         </button>
       </nav>
       <div className="rail-rule" />
-      <div className="side-lower" aria-label="当前空间的容器">
+      <div className="side-lower" aria-label={tr('当前空间的容器')}>
         {items.map((e) => {
           const r = a.live[e.id],
             busy = a.busy.has(e.id);
@@ -176,12 +182,12 @@ export function Sidebar() {
                 title={
                   e.name +
                   (r?.proxyIssue
-                    ? ' · 代理异常'
+                    ? tr(' · 代理异常')
                     : r?.external
-                      ? ' · 外部 Chrome'
+                      ? tr(' · 外部 Chrome')
                       : r
-                        ? ' · 运行中，点击进入'
-                        : ' · 已关闭，点击开启并进入')
+                        ? tr(' · 运行中，点击进入')
+                        : tr(' · 已关闭，点击开启并进入'))
                 }
               >
                 <img src={cover(e.cover)} alt="" />
@@ -194,7 +200,7 @@ export function Sidebar() {
               </button>
               <Icon
                 className="env-more"
-                title={'容器操作 · ' + e.name}
+                title={tr('容器操作 · {0}', e.name)}
                 onClick={(ev: any) => open('container', ev, e)}
                 icon={Ellipsis}
                 size={16}
@@ -205,7 +211,7 @@ export function Sidebar() {
         {!items.length && (
           <button className="nav side-create" onClick={() => a.show('editor')}>
             <Plus size={17} />
-            <span className="fill">新建容器</span>
+            <span className="fill">{tr('新建容器')}</span>
           </button>
         )}
       </div>
@@ -220,7 +226,7 @@ export function Sidebar() {
         >
           <ArrowUpCircle size={19} />
           <span className="fill">
-            <strong>Mihomo 可更新</strong>
+            <strong>{tr('Mihomo 可更新')}</strong>
             <small>{a.coreUpdate.version}</small>
           </span>
           <ChevronRight size={14} />
@@ -234,7 +240,7 @@ export function Sidebar() {
           onClick={() => a.go('settings')}
         >
           <Settings size={17} />
-          <span className="fill">设置</span>
+          <span className="fill">{tr('设置')}</span>
         </button>
       </div>
       {(folders || more) && (
@@ -242,7 +248,7 @@ export function Sidebar() {
           {folders ? (
             <FolderPicker close={close} />
           ) : (
-            moreItems.map(([key, title, I]) => (
+            moreItems().map(([key, title, I]) => (
               <MenuItem
                 key={key}
                 icon={I}
@@ -273,7 +279,9 @@ export function FolderDialog({
   const [name, setName] = useState(f?.name || ''),
     [appearance, setAppearance] = useState<WorkspaceAppearance>({
       color: f?.color || folderColors[a.index.items.length % folderColors.length],
-      symbol: f ? (f.symbol ?? 'layers') : workspaceSymbols[a.index.items.length % workspaceSymbols.length],
+      symbol: f
+        ? (f.symbol ?? 'layers')
+        : workspaceSymbols[a.index.items.length % workspaceSymbols.length],
       image: f?.image,
     }),
     [decoding, setDecoding] = useState(false);
@@ -283,7 +291,13 @@ export function FolderDialog({
   const other: Workspace[] = a.index.items.filter((x: Workspace) => x.id !== f?.id);
   const [to, dest] = useState(other[0]?.id || '');
   const total = f ? a.allEnvs.filter((e: any) => a.index.membership[e.id] === f.id).length : 0;
-  const title = removing ? '删除空间' : f ? '编辑空间' : data.ids ? '新建空间并移动容器' : '新建空间';
+  const title = removing
+    ? tr('删除空间')
+    : f
+      ? tr('编辑空间')
+      : data.ids
+        ? tr('新建空间并移动容器')
+        : tr('新建空间');
   const save = async () => {
     if (busy || decoding) return;
     const design = { ...appearance, image: appearance.image ?? null };
@@ -300,13 +314,13 @@ export function FolderDialog({
       a.toast(
         removing
           ? total
-            ? '已删除空间，容器已移至「' + other.find((w) => w.id === to)?.name + '」'
-            : '已删除该空间'
+            ? tr('已删除空间，容器已移至「{0}」', other.find((w) => w.id === to)?.name)
+            : tr('已删除该空间')
           : f
-            ? '已保存空间设置'
+            ? tr('已保存空间设置')
             : data.ids
-              ? '容器已移至「' + name.trim() + '」'
-              : '已创建「' + name.trim() + '」',
+              ? tr('容器已移至「{0}」', name.trim())
+              : tr('已创建「{0}」', name.trim()),
       );
     } catch (err) {
       alert(error(err));
@@ -331,7 +345,7 @@ export function FolderDialog({
               }}
               disabled={busy || decoding}
             >
-              删除空间
+              {tr('删除空间')}
             </Button>
           )}
           <div className="fill" />
@@ -346,7 +360,7 @@ export function FolderDialog({
                 : a.close
             }
           >
-            取消
+            {tr('取消')}
           </Button>
           <Button
             busy={busy}
@@ -357,13 +371,13 @@ export function FolderDialog({
           >
             {removing
               ? total
-                ? '移动并删除空间'
-                : '删除空间'
+                ? tr('移动并删除空间')
+                : tr('删除空间')
               : f
-                ? '保存'
+                ? tr('保存')
                 : data.ids
-                  ? '创建并移动'
-                  : '创建空间'}
+                  ? tr('创建并移动')
+                  : tr('创建空间')}
           </Button>
         </>
       }
@@ -372,15 +386,15 @@ export function FolderDialog({
         <div className="edit-form">
           <p className="folder-prompt">
             {total
-              ? '「' +
-                f?.name +
-                '」里有 ' +
-                total +
-                ' 个容器。删除空间前，先将它们移到另一个空间。登录、扩展、代理和标签页都将保留。'
-              : '「' + f?.name + '」是空的，确定删除这个空间吗？'}
+              ? tr(
+                  '「{0}」里有 {1} 个容器。删除空间前，先将它们移到另一个空间。登录、扩展、代理和标签页都将保留。',
+                  f?.name,
+                  total,
+                )
+              : tr('「{0}」是空的，确定删除这个空间吗？', f?.name)}
           </p>
           {!!total && (
-            <Field label="移至空间">
+            <Field label={tr('移至空间')}>
               <Select value={to} set={dest} items={other.map((x) => [x.id, x.name])} />
             </Field>
           )}
@@ -393,12 +407,12 @@ export function FolderDialog({
           onLoading={setDecoding}
           locked={busy}
         >
-          <Field label="空间名称">
+          <Field label={tr('空间名称')}>
             <input
               id="folder-name"
               autoFocus
               maxLength={48}
-              placeholder="例如，日常工作"
+              placeholder={tr('例如，日常工作')}
               value={name}
               onFocus={(ev) => ev.target.select()}
               onChange={(ev) => {
@@ -429,7 +443,7 @@ export function MoveDialog({ data: d }: any) {
     try {
       await a.manageWorkspace({ op: 'move', containers: d.ids, to: to.id });
       d.onDone?.();
-      a.toast('已将 ' + d.ids.length + ' 个容器移至「' + to.name + '」');
+      a.toast(tr('已将 {0} 个容器移至「{1}」', d.ids.length, to.name));
     } catch (err) {
       a.fail(err);
       b(false);
@@ -437,14 +451,20 @@ export function MoveDialog({ data: d }: any) {
   };
   return (
     <Dialog
-      title="移至空间"
+      title={tr('移至空间')}
       width={390}
       busy={busy}
-      sub={'从「' + a.workspace.name + '」移动 ' + d.ids.length + ' 个容器，保留所有浏览数据。'}
+      sub={tr('从「{0}」移动 {1} 个容器，保留所有浏览数据。', a.workspace.name, d.ids.length)}
     >
       <div className="move-list">
         {destinations.map((f) => (
-          <button key={f.id} className="menu-item" disabled={busy} data-to={f.id} onClick={() => move(f)}>
+          <button
+            key={f.id}
+            className="menu-item"
+            disabled={busy}
+            data-to={f.id}
+            onClick={() => move(f)}
+          >
             <WorkspaceMark value={f} />
             <span className="fill cut">{f.name}</span>
             <MoveRight size={15} />
@@ -453,7 +473,7 @@ export function MoveDialog({ data: d }: any) {
         {destinations.length > 0 && <hr />}
         <MenuItem
           icon={Plus}
-          label="新建空间…"
+          label={tr('新建空间…')}
           disabled={busy}
           onClick={() => a.show('folder', { ids: d.ids, onDone: d.onDone })}
         />

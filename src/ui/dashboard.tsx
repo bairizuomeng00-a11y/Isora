@@ -1,3 +1,4 @@
+import { listSeparator, tr, uiLocale } from '../shared/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Globe2,
@@ -35,29 +36,39 @@ import {
 import type { DashboardData, SiteSummary, Period, SiteSource } from '../shared/analytics';
 import type { Workspace } from '../shared/workspaces';
 
-const fmt = (v: number) => v.toLocaleString('zh-CN');
+const fmt = (v: number) => v.toLocaleString(uiLocale());
 const label = (v: string) => v.slice(5).replace('-', '/');
-const scopeOptions = [
-  ['current', '当前空间'],
-  ['all', '所有空间'],
+const scopeOptions = () => [
+  ['current', tr('当前空间')],
+  ['all', tr('所有空间')],
 ];
-const filterOptions = [
-  ['all', '全部'],
-  ['tabs', '浏览中'],
-  ['bookmarks', '已收藏'],
+const filterOptions = () => [
+  ['all', tr('全部')],
+  ['tabs', tr('浏览中')],
+  ['bookmarks', tr('已收藏')],
 ];
 
 function OverviewMetrics({ data }: { data: DashboardData }) {
   const metrics = [
     [
       Globe2,
-      '网站',
+      tr('网站'),
       data.sites.length,
-      '所选时段内访问过的网站，以及当前标签和书签中的网站，按主机名去重。',
+      tr('所选时段内访问过的网站，以及当前标签和书签中的网站，按主机名去重。'),
     ],
-    [MousePointerClick, '访问次数', data.visits, '所选时段内，当前保留的访问记录中成功加载网页的次数。'],
-    [PanelsTopLeft, '网页标签', data.tabs, '应用内浏览器里当前打开的网页，不含起始页和扩展页面。'],
-    [Bookmark, '书签', data.bookmarks, '所有选中容器目前保存的网页书签总数。'],
+    [
+      MousePointerClick,
+      tr('访问次数'),
+      data.visits,
+      tr('所选时段内，当前保留的访问记录中成功加载网页的次数。'),
+    ],
+    [
+      PanelsTopLeft,
+      tr('网页标签'),
+      data.tabs,
+      tr('应用内浏览器里当前打开的网页，不含起始页和扩展页面。'),
+    ],
+    [Bookmark, tr('书签'), data.bookmarks, tr('所有选中容器目前保存的网页书签总数。')],
   ] as const;
   return (
     <div className="metric-strip">
@@ -90,27 +101,29 @@ function Trend({ data }: { data: DashboardData }) {
   return (
     <section className="trend dash-panel">
       <div className="row chart-title">
-        <h3 className="fill">访问趋势</h3>
+        <h3 className="fill">{tr('访问趋势')}</h3>
         {active ? (
           <span className="chart-amount">
-            {label(active.date)}　{fmt(active.visits)} 次
+            {tr('{0}　{1} 次', label(active.date), fmt(active.visits))}
           </span>
         ) : (
-          <small>近 {data.period} 天</small>
+          <small>{tr('近 {0} 天', data.period)}</small>
         )}
       </div>
       {data.visits === 0 ? (
         <div className="trend-empty">
           <ChartNoAxesCombined size={22} />
-          <span>{a.config.history === false ? '已暂停记录新的访问' : '这段时间还没有访问记录'}</span>
+          <span>
+            {a.config.history === false ? tr('已暂停记录新的访问') : tr('这段时间还没有访问记录')}
+          </span>
           {a.config.history === false && (
             <button className="tinted" onClick={() => a.go('settings')}>
-              前往设置
+              {tr('前往设置')}
             </button>
           )}
         </div>
       ) : (
-        <div className="chart-wrap" role="group" aria-label="每天的访问次数">
+        <div className="chart-wrap" role="group" aria-label={tr('每天的访问次数')}>
           <div className="y-labels">
             {[3, 2, 1, 0].map((v) => (
               <span key={v}>{fmt(step * v)}</span>
@@ -141,7 +154,7 @@ function Trend({ data }: { data: DashboardData }) {
             {series.map((d, i) => (
               <button
                 key={d.date}
-                aria-label={d.date + '，' + d.visits + ' 次访问'}
+                aria-label={tr('{0}，{1} 次访问', d.date, d.visits)}
                 onFocus={() => set(i)}
                 onBlur={() => set(null)}
                 tabIndex={i === (hover ?? count - 1) ? 0 : -1}
@@ -174,15 +187,15 @@ function Health({ data }: { data: DashboardData }) {
   return (
     <section className="health dash-panel">
       <div className="row chart-title">
-        <h3 className="fill">容器概况</h3>
-        <small data-metric="容器">{n} 个容器</small>
+        <h3 className="fill">{tr('容器概况')}</h3>
+        <small data-metric={tr('容器')}>{tr('{0} 个容器', n)}</small>
       </div>
       {n ? (
         <div className="gauges">
           {(
             [
-              ['运行中', data.running, 'running', '当前打开的容器，包括兼容模式。'],
-              ['已配置代理', data.viaProxy, 'proxy', '设置了订阅节点或独立代理地址的容器。'],
+              [tr('运行中'), data.running, 'running', tr('当前打开的容器，包括兼容模式。')],
+              [tr('已配置代理'), data.viaProxy, 'proxy', tr('设置了订阅节点或独立代理地址的容器。')],
             ] as const
           ).map(([title, value, id, hint]) => (
             <div key={id} className={'gauge ' + id} title={hint}>
@@ -201,9 +214,9 @@ function Health({ data }: { data: DashboardData }) {
         </div>
       ) : (
         <div className="trend-empty">
-          <span>还没有容器</span>
+          <span>{tr('还没有容器')}</span>
           <Button icon={Plus} onClick={() => a.show('editor')}>
-            新建容器
+            {tr('新建容器')}
           </Button>
         </div>
       )}
@@ -234,23 +247,25 @@ function WebsiteTable({ data }: { data: DashboardData }) {
   return (
     <section className="websites">
       <div className="row site-tools">
-        <h3>网站明细</h3>
+        <h3>{tr('网站明细')}</h3>
         <span className="fill" />
-        <Tabs items={filterOptions} value={filter} set={pick} />
-        <SearchBox value={query} set={search} hint="搜索网站或容器" id="site-search" />
+        <Tabs items={filterOptions()} value={filter} set={pick} />
+        <SearchBox value={query} set={search} hint={tr('搜索网站或容器')} id="site-search" />
       </div>
       {rows.length > 0 ? (
         <div className="site-rows">
           <div className="site-grid site-th">
-            <span>网站</span>
-            <span>关联容器</span>
+            <span>{tr('网站')}</span>
+            <span>{tr('关联容器')}</span>
             <button onClick={() => sortBy('visits')} aria-pressed={sort === 'visits'}>
-              访问次数{sort === 'visits' && <ArrowDown size={12} />}
+              {tr('访问次数')}
+              {sort === 'visits' && <ArrowDown size={12} />}
             </button>
-            <span>标签</span>
-            <span>书签</span>
+            <span>{tr('标签')}</span>
+            <span>{tr('书签')}</span>
             <button onClick={() => sortBy('lastAt')} aria-pressed={sort === 'lastAt'}>
-              最近访问{sort === 'lastAt' && <ArrowDown size={12} />}
+              {tr('最近访问')}
+              {sort === 'lastAt' && <ArrowDown size={12} />}
             </button>
             <span />
           </div>
@@ -267,7 +282,10 @@ function WebsiteTable({ data }: { data: DashboardData }) {
                   <Site url={'https://' + s.host} />
                   <span className="cut">{s.host}</span>
                 </span>
-                <span className="row" title={s.sources.map((t) => envs.get(t.id)?.name).join('、')}>
+                <span
+                  className="row"
+                  title={s.sources.map((t) => envs.get(t.id)?.name).join(listSeparator())}
+                >
                   <img src={cover(first?.cover)} alt="" />
                   <ContainerName name={first?.name} />
                   {s.sources.length > 1 && <small>+{s.sources.length - 1}</small>}
@@ -282,24 +300,28 @@ function WebsiteTable({ data }: { data: DashboardData }) {
           })}
           {limit < rows.length && (
             <button className="more-sites" onClick={() => show(limit + 40)}>
-              显示更多网站
+              {tr('显示更多网站')}
             </button>
           )}
         </div>
       ) : data.sites.length ? (
-        <Empty icon={SearchX} title="没有匹配的网站">
+        <Empty icon={SearchX} title={tr('没有匹配的网站')}>
           <Button
             onClick={() => {
               search('');
               pick('all');
             }}
           >
-            查看全部
+            {tr('查看全部')}
           </Button>
         </Empty>
       ) : (
-        <Empty icon={Globe2} title="暂无网站" sub="容器里打开的网页、访问记录和书签会出现在这里。">
-          <Button onClick={() => a.go('spaces')}>前往空间总览</Button>
+        <Empty
+          icon={Globe2}
+          title={tr('暂无网站')}
+          sub={tr('容器里打开的网页、访问记录和书签会出现在这里。')}
+        >
+          <Button onClick={() => a.go('spaces')}>{tr('前往空间总览')}</Button>
         </Empty>
       )}
     </section>
@@ -319,14 +341,12 @@ export function SiteDetails({ data }: { data: { site: SiteSummary; period: Perio
     }
   }
   return (
-    <Dialog title="网站详情" sub={s.host} width={520}>
+    <Dialog title={tr('网站详情')} sub={s.host} width={520}>
       <div className="site-summary row">
         <Site url={'https://' + s.host} />
-        <span>
-          近 {data.period} 天访问 {s.visits} 次
-        </span>
-        <span>{s.tabs} 个网页标签</span>
-        <span>{s.bookmarks} 个书签</span>
+        <span>{tr('近 {0} 天访问 {1} 次', data.period, s.visits)}</span>
+        <span>{tr('{0} 个网页标签', s.tabs)}</span>
+        <span>{tr('{0} 个书签', s.bookmarks)}</span>
       </div>
       <div className="site-sources">
         {s.sources.map((t) => {
@@ -345,7 +365,7 @@ export function SiteDetails({ data }: { data: { site: SiteSummary; period: Perio
                   <small className="cut">{folder.name}</small>
                 </div>
                 <small>
-                  {t.visits} 次访问　{t.tabs.length} 个标签　{t.bookmarks} 个书签
+                  {tr('{0} 次访问　{1} 个标签　{2} 个书签', t.visits, t.tabs.length, t.bookmarks)}
                 </small>
               </div>
               <Button
@@ -355,7 +375,7 @@ export function SiteDetails({ data }: { data: { site: SiteSummary; period: Perio
                 data-locate={e.id}
                 onClick={() => a.guard(() => locate(t))}
               >
-                {external ? '兼容模式中' : t.tabs.length ? '定位标签' : '进入容器'}
+                {external ? tr('兼容模式中') : t.tabs.length ? tr('定位标签') : tr('进入容器')}
               </Button>
             </div>
           );
@@ -414,13 +434,13 @@ export function Dashboard() {
   const data = snapshot?.key === key ? snapshot.data : undefined;
   return (
     <section className="page dashboard">
-      <Header title="仪表盘">
-        <Tabs items={scopeOptions} value={scope} set={change} />
+      <Header title={tr('仪表盘')}>
+        <Tabs items={scopeOptions()} value={scope} set={change} />
         <Select
-          aria-label="统计时段"
+          aria-label={tr('统计时段')}
           items={[
-            [7, '近 7 天'],
-            [30, '近 30 天'],
+            [7, tr('近 7 天')],
+            [30, tr('近 30 天')],
           ]}
           value={days}
           set={(v: string) => set(v === '30' ? 30 : 7)}
@@ -428,8 +448,8 @@ export function Dashboard() {
       </Header>
       <div className="page-scroll" key={key}>
         {failure ? (
-          <Empty title="无法读取统计数据" sub={failure}>
-            <Button onClick={() => again((v) => v + 1)}>重新加载</Button>
+          <Empty title={tr('无法读取统计数据')} sub={failure}>
+            <Button onClick={() => again((v) => v + 1)}>{tr('重新加载')}</Button>
           </Empty>
         ) : data ? (
           <>
@@ -442,13 +462,18 @@ export function Dashboard() {
             <div className="dashboard-note row">
               <Info size={13} />
               <span className="fill">
-                仅统计内嵌浏览器的网页。
+                {tr('仅统计内嵌浏览器的网页。')}
                 {a.config.history === false
-                  ? '已暂停记录新访问。'
-                  : '访问次数来自各容器保留的最近 400 个网址。'}
-                标签、书签和容器显示当前状态。
+                  ? tr('已暂停记录新访问。')
+                  : tr('访问次数来自各容器保留的最近 400 个网址。')}
+                {tr('标签、书签和容器显示当前状态。')}
               </span>
-              <Icon title="刷新统计" icon={RefreshCw} size={14} onClick={() => again((v) => v + 1)} />
+              <Icon
+                title={tr('刷新统计')}
+                icon={RefreshCw}
+                size={14}
+                onClick={() => again((v) => v + 1)}
+              />
             </div>
           </>
         ) : (

@@ -250,7 +250,8 @@ function parseLabel(raw: string): Components {
       explicit.push(cc);
       continue;
     }
-    if (part.length >= 3 || uppercaseCity.has(key) || /[\p{Script=Han}]/u.test(part)) cityWords.push(part);
+    if (part.length >= 3 || uppercaseCity.has(key) || /[\p{Script=Han}]/u.test(part))
+      cityWords.push(part);
   }
   // Some subscriptions group Taiwan, Hong Kong and Macau under an umbrella flag.
   // Prefer the specific written destination; preserve other genuine conflicts for review.
@@ -311,7 +312,8 @@ export class RegionIndex {
     this.statePhrases = [...this.stateNames.keys()].sort((a, b) => b.length - a.length);
     for (let i = 0; i < rows.length; i++) {
       const [id, cc, area, english, zh, aliases] = rows[i];
-      if (cc === 'US' && (!this.stateTop.has(area) || stateHubs[area] === id)) this.stateTop.set(area, i);
+      if (cc === 'US' && (!this.stateTop.has(area) || stateHubs[area] === id))
+        this.stateTop.set(area, i);
       this.byID.set(id, i);
       const square = cc + '.' + Math.floor(rows[i][6]) + '.' + Math.floor(rows[i][7]);
       let bucket = this.grid.get(square);
@@ -352,6 +354,7 @@ export class RegionIndex {
       cc,
       city: zh || english,
       english,
+      englishArea: this.areas[cc + '.' + areaCode]?.[1] || area,
       area,
       areaCode,
       timezone,
@@ -383,7 +386,10 @@ export class RegionIndex {
         const phrase = words.slice(pos, pos + n).join('');
         if (this.stateNames.has(phrase)) continue;
         const hit = this.byName.get(phrase);
-        if (hit !== undefined && (Array.isArray(hit) ? hit : [hit]).some((i) => this.rows[i][1] === 'US')) {
+        if (
+          hit !== undefined &&
+          (Array.isArray(hit) ? hit : [hit]).some((i) => this.rows[i][1] === 'US')
+        ) {
           span = n;
           break;
         }
@@ -489,7 +495,9 @@ export class RegionIndex {
     if (indexes.length) {
       if (point) indexes.sort((a, b) => distance(a) - distance(b));
       else if (ip.area)
-        indexes.sort((a, b) => Number(this.rows[b][2] === ip.area) - Number(this.rows[a][2] === ip.area));
+        indexes.sort(
+          (a, b) => Number(this.rows[b][2] === ip.area) - Number(this.rows[a][2] === ip.area),
+        );
       if (!point || distance(indexes[0]) < 1) return { p: this.place(indexes[0]), approximate: false };
     }
     if (point) {
@@ -621,7 +629,9 @@ export class RegionIndex {
         words.unshift(textKey(this.areas['US.' + code][0]));
       }
       const state =
-        !filters.length || filters.includes('US') ? this.parseState(words, filters.includes('US')) : null;
+        !filters.length || filters.includes('US')
+          ? this.parseState(words, filters.includes('US'))
+          : null;
       if (state?.code) words.splice(0, words.length, ...state.words);
       const joined = words.join('');
       const searchedZone = q.includes('/') ? q.toLowerCase().replace(/\s+/g, '_') : '';

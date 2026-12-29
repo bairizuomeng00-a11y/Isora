@@ -1,3 +1,4 @@
+import { listSeparator, tr } from '../shared/i18n';
 import {
   app,
   session,
@@ -18,7 +19,7 @@ import { findCandidate } from './extensions/library';
 import { asInstalled, checkManifest, type InstalledExtension } from './extensions/manifest';
 const locks = new Map<string, Session>();
 export function root(id: string) {
-  if (!/^[\w-]{1,64}$/.test(id)) throw Error('容器标识无效');
+  if (!/^[\w-]{1,64}$/.test(id)) throw Error(tr('容器标识无效'));
   return path.join(app.getPath('userData'), 'profiles', id);
 }
 export function profile(id: string) {
@@ -54,8 +55,9 @@ export function address(input: string) {
     /^[a-z][a-z+.-]*:\/\//i.test(v) ||
     /^(file|about|javascript|data|blob|chrome|chrome-extension):/i.test(v)
   )
-    throw Error('仅可浏览 HTTP 或 HTTPS 网页');
-  if (/^[^\s/?#]+\.[^\s/?#]+(?:[/?#]|$)/u.test(v) && webUrl('https://' + v)) return webUrl('https://' + v);
+    throw Error(tr('仅可浏览 HTTP 或 HTTPS 网页'));
+  if (/^[^\s/?#]+\.[^\s/?#]+(?:[/?#]|$)/u.test(v) && webUrl('https://' + v))
+    return webUrl('https://' + v);
   return 'https://www.google.com/search?q=' + encodeURIComponent(v);
 }
 const extFile = (id: string) => path.join(root(id), 'extension-list.json');
@@ -63,12 +65,12 @@ export function extList(id: string): InstalledExtension[] {
   const file = extFile(id);
   if (!fs.existsSync(file)) return [];
   const entries = readJSON(file, null);
-  if (!Array.isArray(entries)) throw Error('容器扩展清单异常，未覆盖原设置');
+  if (!Array.isArray(entries)) throw Error(tr('容器扩展清单异常，未覆盖原设置'));
   return entries;
 }
 export function initializeExtensions(id: string, entries: InstalledExtension[]) {
   if (!entries.length) return;
-  if (fs.existsSync(extFile(id))) throw Error('容器已有扩展清单');
+  if (fs.existsSync(extFile(id))) throw Error(tr('容器已有扩展清单'));
   saveJSON(extFile(id), entries);
 }
 const loaded = new Map<string, Map<string, any>>();
@@ -106,7 +108,7 @@ export async function syncExtensions(id: string, ses: Session) {
       const ex = await ses.extensions.loadExtension(ext.folder);
       if (ext.id !== ex.id) {
         ses.extensions.removeExtension(ex.id);
-        throw Error('扩展标识已改变，请重新添加');
+        throw Error(tr('扩展标识已改变，请重新添加'));
       }
       active.set(ex.id, ex);
       extFailures.delete(id + ':' + ex.id);
@@ -117,26 +119,26 @@ export async function syncExtensions(id: string, ses: Session) {
 }
 export async function editExtensions(id: string, action: string, extId?: string, ses?: Session) {
   const env = getEnv(id);
-  if (!env) throw Error('容器不存在');
+  if (!env) throw Error(tr('容器不存在'));
   const list = extList(id);
   if (action === 'adopt') {
     const entry = findCandidate(extId);
-    if (list.some((x) => x.id === entry.id)) throw Error('此容器已添加该扩展');
+    if (list.some((x) => x.id === entry.id)) throw Error(tr('此容器已添加该扩展'));
     const next = asInstalled(checkManifest(entry).entry);
     saveJSON(extFile(id), [...list, next]);
     if (ses) await syncExtensions(id, ses);
   } else if (action === 'add') {
-    if (!ses) throw Error('请先在应用内打开此容器');
+    if (!ses) throw Error(tr('请先在应用内打开此容器'));
     const win = shellWindow();
     const pick = await dialog.showOpenDialog(win, {
-      title: '选择包含 manifest.json 的已解压扩展目录',
+      title: tr('选择包含 manifest.json 的已解压扩展目录'),
       properties: ['openDirectory'],
     });
     if (pick.canceled) return;
     const folder = pick.filePaths[0];
     const m = readJSON(path.join(folder, 'manifest.json'), null);
     if (!m?.name || !m?.version || ![2, 3].includes(m.manifest_version))
-      throw Error('所选文件夹没有有效的 Chrome 扩展清单');
+      throw Error(tr('所选文件夹没有有效的 Chrome 扩展清单'));
     const perms = [
       ...(m.permissions || []),
       ...(m.host_permissions || []),
@@ -144,14 +146,13 @@ export async function editExtensions(id: string, action: string, extId?: string,
     ];
     const ok = await dialog.showMessageBox(win, {
       type: 'question',
-      message: '在「' + env.name + '」载入 ' + m.name + '？',
-      detail:
-        '只加载可信扩展。下次会从此目录重新载入，请勿移动。' +
-        '\n\n' +
-        folder +
-        '\n\n请求的权限或网站\n' +
-        ([...new Set(perms)].join('、').slice(0, 640) || '无'),
-      buttons: ['取消', '载入扩展'],
+      message: tr('在「{0}」载入 {1}？', env.name, m.name),
+      detail: tr(
+        '只加载可信扩展。下次会从此目录重新载入，请勿移动。\n\n{0}\n\n请求的权限或网站\n{1}',
+        folder,
+        [...new Set(perms)].join(listSeparator()).slice(0, 640) || tr('无'),
+      ),
+      buttons: [tr('取消'), tr('载入扩展')],
       defaultId: 0,
       cancelId: 0,
     });
@@ -163,9 +164,9 @@ export async function editExtensions(id: string, action: string, extId?: string,
     saveJSON(extFile(id), [...extList(id).filter((e) => e.id !== ex.id), next]);
   } else {
     const ext = list.find((e) => e.id === extId);
-    if (!ext) throw Error('找不到扩展');
+    if (!ext) throw Error(tr('找不到扩展'));
     if (action === 'toggle') ext.enabled = !ext.enabled;
-    else if (action !== 'remove') throw Error('无效的容器扩展操作');
+    else if (action !== 'remove') throw Error(tr('无效的容器扩展操作'));
     if (action === 'remove' || !ext.enabled) {
       const ss = ses || locks.get(id);
       if (ss && loaded.get(id)?.has(ext.id)) ss.extensions.removeExtension(ext.id);
@@ -181,11 +182,11 @@ export async function editExtensions(id: string, action: string, extId?: string,
 }
 export function extensionUrl(id: string, extId: string, options = false) {
   const e = extList(id).find((v) => v.id === extId && v.enabled);
-  if (!e || !loaded.get(id)?.has(e.id)) throw Error('扩展未载入');
+  if (!e || !loaded.get(id)?.has(e.id)) throw Error(tr('扩展未载入'));
   const part = options ? e.options : e.popup || e.options;
-  if (!part) throw Error('此扩展没有独立界面');
+  if (!part) throw Error(tr('此扩展没有独立界面'));
   const url = new URL(part, 'chrome-extension://' + e.id + '/');
-  if (url.protocol !== 'chrome-extension:' || url.hostname !== e.id) throw Error('扩展页面地址无效');
+  if (url.protocol !== 'chrome-extension:' || url.hostname !== e.id) throw Error(tr('扩展页面地址无效'));
   return url.href;
 }
 const downloads: any[] = [];
@@ -243,19 +244,26 @@ export async function prepareSession(env: any, proxyServer?: string) {
       'speaker-selection',
       'display-capture',
     ]);
-    const label: any = {
-      media: '麦克风或摄像头',
-      geolocation: '位置',
-      notifications: '通知',
-      'clipboard-read': '剪贴板',
-      pointerLock: '锁定鼠标',
-      midi: 'MIDI 设备',
-      'speaker-selection': '音频输出',
-    };
+    const label = (): Record<string, string> => ({
+      media: tr('麦克风或摄像头'),
+      geolocation: tr('位置'),
+      notifications: tr('通知'),
+      'clipboard-read': tr('剪贴板'),
+      pointerLock: tr('锁定鼠标'),
+      midi: tr('MIDI 设备'),
+      'speaker-selection': tr('音频输出'),
+      'display-capture': tr('屏幕录制'),
+    });
     ses.setPermissionCheckHandler((_wc, p, o) => p === 'fullscreen' || grants.has(o + '|' + p));
     ses.setPermissionRequestHandler(async (wc, p, cb, detail) => {
       try {
-        if (!wc || wc.isDestroyed() || !available.has(id) || !permitted.has(p) || p === 'display-capture') {
+        if (
+          !wc ||
+          wc.isDestroyed() ||
+          !available.has(id) ||
+          !permitted.has(p) ||
+          p === 'display-capture'
+        ) {
           cb(false);
           return;
         }
@@ -272,9 +280,9 @@ export async function prepareSession(env: any, proxyServer?: string) {
         if (!grants.has(token)) {
           const choice = await dialog.showMessageBox(shellWindow(), {
             type: 'question',
-            buttons: ['不允许', '允许'],
-            message: '允许 ' + origin + ' 访问' + (label[p] || p) + '？',
-            detail: '当前容器 · ' + getEnv(id)?.name,
+            buttons: [tr('不允许'), tr('允许')],
+            message: tr('允许 {0} 访问{1}？', origin, label()[p] || p),
+            detail: tr('当前容器 · {0}', getEnv(id)?.name),
             defaultId: 0,
             cancelId: 0,
           });
@@ -343,7 +351,9 @@ export async function prepareSession(env: any, proxyServer?: string) {
   }
   off(id);
   await ses.closeAllConnections();
-  await ses.setProxy(proxyServer ? { mode: 'fixed_servers', proxyRules: proxyServer } : { mode: 'system' });
+  await ses.setProxy(
+    proxyServer ? { mode: 'fixed_servers', proxyRules: proxyServer } : { mode: 'system' },
+  );
   ses.setUserAgent(
     env.userAgent || session.defaultSession.getUserAgent(),
     env.fingerprint?.language || 'zh-CN',
@@ -357,44 +367,44 @@ export function contextMenu(wc: WebContents, open: (url: string) => void) {
     const menu: any[] = [];
     if (webUrl(p.linkURL))
       menu.push(
-        { label: '在新标签页中打开', click: () => open(p.linkURL) },
-        { label: '复制链接地址', click: () => clipboard.writeText(p.linkURL) },
+        { label: tr('在新标签页中打开'), click: () => open(p.linkURL) },
+        { label: tr('复制链接地址'), click: () => clipboard.writeText(p.linkURL) },
         { type: 'separator' },
       );
     if (p.mediaType === 'image')
       menu.push(
-        { label: '复制图像', click: () => wc.copyImageAt(p.x, p.y) },
-        ...(webUrl(p.srcURL) ? [{ label: '存储图像…', click: () => wc.downloadURL(p.srcURL) }] : []),
+        { label: tr('复制图像'), click: () => wc.copyImageAt(p.x, p.y) },
+        ...(webUrl(p.srcURL) ? [{ label: tr('存储图像…'), click: () => wc.downloadURL(p.srcURL) }] : []),
         { type: 'separator' },
       );
-    if (p.isEditable) menu.push({ role: 'cut', label: '剪切', enabled: p.editFlags.canCut });
+    if (p.isEditable) menu.push({ role: 'cut', label: tr('剪切'), enabled: p.editFlags.canCut });
     if (p.isEditable || p.selectionText)
-      menu.push({ role: 'copy', label: '复制', enabled: p.editFlags.canCopy });
+      menu.push({ role: 'copy', label: tr('复制'), enabled: p.editFlags.canCopy });
     if (p.isEditable)
       menu.push(
-        { role: 'paste', label: '粘贴', enabled: p.editFlags.canPaste },
-        { role: 'selectAll', label: '全选' },
+        { role: 'paste', label: tr('粘贴'), enabled: p.editFlags.canPaste },
+        { role: 'selectAll', label: tr('全选') },
       );
     if (p.selectionText)
       menu.push({
-        label: '使用 Google 搜索选中文字',
+        label: tr('使用 Google 搜索选中文字'),
         click: () => open('https://www.google.com/search?q=' + encodeURIComponent(p.selectionText)),
       });
     if (!menu.length)
       menu.push(
         {
-          label: '后退',
+          label: tr('后退'),
           enabled: wc.navigationHistory.canGoBack(),
           click: () => wc.navigationHistory.goBack(),
         },
         {
-          label: '前进',
+          label: tr('前进'),
           enabled: wc.navigationHistory.canGoForward(),
           click: () => wc.navigationHistory.goForward(),
         },
-        { label: '刷新', click: () => wc.reload() },
+        { label: tr('刷新'), click: () => wc.reload() },
         { type: 'separator' },
-        { label: '打印…', click: () => wc.print({}) },
+        { label: tr('打印…'), click: () => wc.print({}) },
       );
     Menu.buildFromTemplate(menu).popup({ window: shellWindow() });
   });

@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 /**
  * mihomo-manager.ts
  * 管理 mihomo 二进制的下载/安装/卸载，以及每个环境的 mihomo 进程生命周期。
@@ -17,7 +18,12 @@ import * as yaml from 'js-yaml';
 import type { ProxyNode } from '../types';
 import { buildEnvMihomoConfig } from './proxy-guard/mihomo-config';
 import { resolveInterface } from './proxy-guard/node-interface';
-import { control, type RouteStatus, startRouteWatch, writeRuntimeConfig } from './proxy-guard/route-watch';
+import {
+  control,
+  type RouteStatus,
+  startRouteWatch,
+  writeRuntimeConfig,
+} from './proxy-guard/route-watch';
 import { prepareProbe, verifyProbe, verifiedDelay, type ProbeValue } from './proxy-guard/measurement';
 
 // ── 目录 ──────────────────────────────────────────────────────────────────────
@@ -99,10 +105,10 @@ async function officialRequest(url: string, accept: string, timeout: number) {
 }
 async function latestRelease(): Promise<GitHubRelease> {
   const response = await officialRequest(releaseApi, 'application/vnd.github+json', 15000);
-  if (!response.ok) throw Error('查询 Mihomo 版本失败（HTTP ' + response.status + '）');
+  if (!response.ok) throw Error(tr('查询 Mihomo 版本失败（HTTP {0}）', response.status));
   const release = (await response.json()) as GitHubRelease;
   if (!Array.isArray(release.assets) || !/^v\d+\.\d+\.\d+$/.test(release.tag_name))
-    throw Error('未能获取 Mihomo 稳定版本');
+    throw Error(tr('未能获取 Mihomo 稳定版本'));
   return release;
 }
 
@@ -115,7 +121,7 @@ export interface ReleaseInfo {
 export async function checkLatestRelease(): Promise<ReleaseInfo> {
   const { status, location } = await latestTagHeader(userAgent());
   if (!location || ![301, 302, 303, 307, 308].includes(status))
-    throw Error('查询 Mihomo 版本失败（HTTP ' + status + '）');
+    throw Error(tr('查询 Mihomo 版本失败（HTTP {0}）', status));
   return releaseFromTag(location);
 }
 
@@ -126,12 +132,12 @@ async function downloadToBuffer(url: string, onProgress?: (pct: number) => void)
     !url.startsWith('https://github.com/MetaCubeX/mihomo/releases/download/') &&
     !/^https:\/\/api\.github\.com\/repos\/MetaCubeX\/mihomo\/releases\/assets\/\d+$/.test(url)
   )
-    throw Error('无效的 Mihomo 安装包地址');
+    throw Error(tr('无效的 Mihomo 安装包地址'));
   const res = await officialRequest(url, 'application/octet-stream', 120000);
-  if (!res.ok || !res.body) throw Error('下载 Mihomo 失败（HTTP ' + res.status + '）');
+  if (!res.ok || !res.body) throw Error(tr('下载 Mihomo 失败（HTTP {0}）', res.status));
   if (res.headers.get('content-type')?.includes('application/json')) {
     await res.body.cancel();
-    throw Error('GitHub 未返回安装包');
+    throw Error(tr('GitHub 未返回安装包'));
   }
   const reader = res.body.getReader();
   const total = Number(res.headers.get('content-length')) || 0;
@@ -144,7 +150,7 @@ async function downloadToBuffer(url: string, onProgress?: (pct: number) => void)
     received += value.byteLength;
     if (received > 128 * 1024 * 1024) {
       await reader.cancel();
-      throw Error('Mihomo 安装包大小异常');
+      throw Error(tr('Mihomo 安装包大小异常'));
     }
     chunks.push(Buffer.from(value));
     const pct = total ? Math.min(100, Math.round((received * 100) / total)) : 0;
@@ -168,7 +174,7 @@ export async function downloadMihomo(
       f.browser_download_url === downloadUrl &&
       f.name === 'mihomo-darwin-arm64-' + release.tag_name + '.gz',
   );
-  if (!file?.digest) throw new Error('无法核对官方版本，请重试');
+  if (!file?.digest) throw new Error(tr('无法核对官方版本，请重试'));
   const progress = (p: number) => onProgress?.(Math.round(p * 0.9));
   // Both links refer to the same official release asset. Only verified bytes are ever unpacked.
   const assetApi =
@@ -187,7 +193,7 @@ export async function downloadMihomo(
   } else buf = await downloadToBuffer(downloadUrl, progress);
 
   if ('sha256:' + createHash('sha256').update(buf).digest('hex') !== file.digest)
-    throw Error('官方安装包校验失败');
+    throw Error(tr('官方安装包校验失败'));
   const dest = getMihomoPath();
   const tmpDest = dest + '.tmp';
 
@@ -266,8 +272,8 @@ async function reservePort(start: number, end: number) {
     }
     startingPorts.delete(port);
   }
-  if (start === end) throw Error('代理端口 ' + start + ' 已被占用，请重新开启容器');
-  throw Error('没有可用的本地代理端口');
+  if (start === end) throw Error(tr('代理端口 {0} 已被占用，请重新开启容器', start));
+  throw Error(tr('没有可用的本地代理端口'));
 }
 
 // ── Mihomo 配置生成 ───────────────────────────────────────────────────────────
@@ -386,7 +392,8 @@ async function waitForControlApi(controlPort: number, child: ChildProcess, maxMs
   const start = Date.now();
   let retry = 50;
   while (Date.now() - start <= maxMs) {
-    if (child.killed || child.exitCode !== null || child.signalCode !== null) throw Error('Mihomo 已停止');
+    if (child.killed || child.exitCode !== null || child.signalCode !== null)
+      throw Error(tr('Mihomo 已停止'));
     const ready = await new Promise<boolean>((resolve) => {
       const req = http.get(
         'http://127.0.0.1:' + controlPort + '/version',
@@ -408,7 +415,7 @@ async function waitForControlApi(controlPort: number, child: ChildProcess, maxMs
     await new Promise<void>((resolve) => setTimeout(resolve, retry));
     retry = Math.min(retry * 2, 400);
   }
-  throw Error('Mihomo 启动超时');
+  throw Error(tr('Mihomo 启动超时'));
 }
 
 /**
@@ -428,7 +435,7 @@ export async function startMihomoForEnv(
 
   const bin = getMihomoPath();
   if (!fs.existsSync(bin)) {
-    throw new Error('未找到 mihomo 可执行文件，请在设置中下载安装 Mihomo');
+    throw new Error(tr('未找到 mihomo 可执行文件，请在设置中下载安装 Mihomo'));
   }
 
   const socksPort =
@@ -472,7 +479,9 @@ export async function startMihomoForEnv(
     // 进程提前退出（配置无效等）或无法执行时立即失败，不必等到超时
     const failed = new Promise<never>((_resolve, reject) => {
       proc.once('error', reject);
-      proc.once('exit', (code) => reject(new Error(`mihomo 进程已退出（code ${code}），配置可能无效`)));
+      proc.once('exit', (code) =>
+        reject(new Error(tr('mihomo 进程已退出（code {0}），配置可能无效', code))),
+      );
     });
     // stopMihomoForEnv 会先移除登记再结束进程，因此仍处于登记状态的退出都是意外退出
     proc.on('exit', (code) => {
@@ -488,7 +497,7 @@ export async function startMihomoForEnv(
     try {
       await Promise.race([waitForControlApi(controlPort, proc), failed]);
       if (runningInstances.get(envId) !== instance || (await isPortFree(socksPort)))
-        throw Error('Mihomo 代理端口未就绪');
+        throw Error(tr('Mihomo 代理端口未就绪'));
       if (device && options.proxyInterface) {
         instance.unwatch = await startRouteWatch({
           config: configContent,
@@ -498,7 +507,8 @@ export async function startMihomoForEnv(
           initial: device,
           mode: options.proxyInterface,
           nodeName: selectedNodeName,
-          active: () => runningInstances.get(envId) === instance && proc.exitCode === null && !proc.killed,
+          active: () =>
+            runningInstances.get(envId) === instance && proc.exitCode === null && !proc.killed,
           changed: (name, issue) => {
             instance.device = name;
             options.onRoute?.(name, issue);
@@ -511,7 +521,9 @@ export async function startMihomoForEnv(
     } catch (e) {
       console.error(`[MihomoManager] Mihomo failed to start for env ${envId}:`, e);
       await stopMihomoForEnv(envId);
-      throw new Error(`代理核心 mihomo 启动失败，已阻止浏览器启动以免泄漏真实 IP：${(e as Error).message}`);
+      throw new Error(
+        tr('代理核心 mihomo 启动失败，已阻止浏览器启动以免泄漏真实 IP：{0}', (e as Error).message),
+      );
     }
 
     started = true;
@@ -634,7 +646,7 @@ export async function measureNodes(
 ) {
   if (!nodes.length || signal.aborted) return;
   const bin = getMihomoPath();
-  if (!fs.existsSync(bin)) throw Error('未安装 Mihomo，无法测速');
+  if (!fs.existsSync(bin)) throw Error(tr('未安装 Mihomo，无法测速'));
   const skipped = new Map<string, ProbeValue>();
   const prepared = nodes.flatMap((node, index) => {
     const definition = parseProxyYaml(node.rawYaml).find((p) => p.name === node.name);
@@ -679,7 +691,7 @@ export async function measureNodes(
       child = spawn(bin, ['-d', tmp, '-f', file], { detached: false, stdio: 'ignore' });
       const failed = new Promise<never>((_, reject) => {
         child.once('error', reject);
-        child.once('exit', () => reject(Error('无法载入订阅节点')));
+        child.once('exit', () => reject(Error(tr('无法载入订阅节点'))));
       });
       signal.addEventListener('abort', cleanup, { once: true });
       await Promise.race([waitForControlApi(controlPort, child), failed]);

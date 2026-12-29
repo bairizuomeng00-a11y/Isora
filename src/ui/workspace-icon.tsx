@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { useEffect, useRef, useState, type ReactNode, type DragEvent } from 'react';
 import {
   Layers,
@@ -34,32 +35,35 @@ import {
   type WorkspaceSymbol,
 } from '../shared/workspaces';
 
-const icons: Record<WorkspaceSymbol, [LucideIcon, string]> = {
-  layers: [Layers, '叠层'],
-  orbit: [Orbit, '轨道'],
-  sparkles: [Sparkles, '星光'],
-  compass: [Compass, '指南针'],
-  globe: [Globe2, '地球'],
-  briefcase: [BriefcaseBusiness, '工作'],
-  code: [CodeXml, '代码'],
-  book: [BookOpen, '阅读'],
-  coffee: [Coffee, '咖啡'],
-  leaf: [Leaf, '叶子'],
-  heart: [Heart, '爱心'],
-  music: [Music2, '音乐'],
-  camera: [Camera, '相机'],
-  mountain: [Mountain, '山峰'],
-  rocket: [Rocket, '火箭'],
-  lightning: [Zap, '闪电'],
-};
-const colorNames = ['蓝色', '紫色', '莓红', '橙色', '绿色', '灰色'];
+const icons = (): Record<WorkspaceSymbol, [LucideIcon, string]> => ({
+  layers: [Layers, tr('叠层')],
+  orbit: [Orbit, tr('轨道')],
+  sparkles: [Sparkles, tr('星光')],
+  compass: [Compass, tr('指南针')],
+  globe: [Globe2, tr('地球')],
+  briefcase: [BriefcaseBusiness, tr('工作')],
+  code: [CodeXml, tr('代码')],
+  book: [BookOpen, tr('阅读')],
+  coffee: [Coffee, tr('咖啡')],
+  leaf: [Leaf, tr('叶子')],
+  heart: [Heart, tr('爱心')],
+  music: [Music2, tr('音乐')],
+  camera: [Camera, tr('相机')],
+  mountain: [Mountain, tr('山峰')],
+  rocket: [Rocket, tr('火箭')],
+  lightning: [Zap, tr('闪电')],
+});
+const colorNames = () => [tr('蓝色'), tr('紫色'), tr('莓红'), tr('橙色'), tr('绿色'), tr('灰色')];
 
 export function WorkspaceMark({ value }: { value: WorkspaceAppearance }) {
   const [failed, setFailed] = useState('');
-  const [Glyph] = icons[value.symbol ?? 'layers'] || icons.layers;
+  const [Glyph] = icons()[value.symbol ?? 'layers'] || icons().layers;
   const picture = value.image && failed !== value.image;
   return (
-    <span aria-hidden="true" className={'workspace-mark hue-' + value.color + (picture ? ' custom' : '')}>
+    <span
+      aria-hidden="true"
+      className={'workspace-mark hue-' + value.color + (picture ? ' custom' : '')}
+    >
       {picture ? (
         <img draggable={false} src={value.image} alt="" onError={() => setFailed(value.image!)} />
       ) : (
@@ -86,7 +90,7 @@ function renderCrop(crop: Crop) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, left, top, side, side, 0, 0, canvas.width, canvas.height);
   const image = canvas.toDataURL('image/png');
-  if (!validWorkspaceImage(image)) throw Error('图片处理失败，请换一张试试');
+  if (!validWorkspaceImage(image)) throw Error(tr('图片处理失败，请换一张试试'));
   return {
     image,
     crop: {
@@ -100,7 +104,7 @@ function renderCrop(crop: Crop) {
 
 // Decode only local raster files. Re-encoding a square crop drops names, EXIF and the original file.
 async function decode(file: File) {
-  if (file.size > 10 * 1024 * 1024) throw Error('请选择 10 MB 以内的图片');
+  if (file.size > 10 * 1024 * 1024) throw Error(tr('请选择 10 MB 以内的图片'));
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const sig = String.fromCharCode(...bytes);
   if (!(
@@ -108,16 +112,16 @@ async function decode(file: File) {
     sig.startsWith('\xff\xd8\xff') ||
     (sig.startsWith('RIFF') && sig.slice(8) === 'WEBP')
   ))
-    throw Error('请选择 PNG、JPG 或 WebP 图片');
+    throw Error(tr('请选择 PNG、JPG 或 WebP 图片'));
   let source: ImageBitmap;
   try {
     source = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw Error('无法读取这张图片，请换一张试试');
+    throw Error(tr('无法读取这张图片，请换一张试试'));
   }
   if (source.width * source.height > 50_000_000 || Math.max(source.width, source.height) > 16384) {
     source.close();
-    throw Error('图片尺寸过大，请先缩小图片');
+    throw Error(tr('图片尺寸过大，请先缩小图片'));
   }
   return source;
 }
@@ -145,7 +149,7 @@ export function WorkspaceIconEditor({
   const drag = useRef<{ x: number; y: number; crop: Crop }>(null);
   const pending = useRef(0);
   const choose = () => input.current?.click();
-  const title = value.image ? '更换图片' : '上传图片';
+  const title = value.image ? tr('更换图片') : tr('上传图片');
   const disabled = locked || reading;
   useEffect(
     () => () => {
@@ -188,7 +192,7 @@ export function WorkspaceIconEditor({
       changeCrop({ source, x: 0, y: 0, zoom: 1 });
       source = undefined;
     } catch (e) {
-      if (token === pending.current) onError(e instanceof Error ? e.message : '无法加载图片');
+      if (token === pending.current) onError(e instanceof Error ? e.message : tr('无法加载图片'));
     } finally {
       source?.close();
       if (token === pending.current) {
@@ -201,7 +205,7 @@ export function WorkspaceIconEditor({
     ev.preventDefault();
     setDragging(false);
     if (ev.dataTransfer.files.length !== 1) {
-      onError('请一次拖入一张图片');
+      onError(tr('请一次拖入一张图片'));
       return;
     }
     void upload(ev.dataTransfer.files[0]);
@@ -226,7 +230,7 @@ export function WorkspaceIconEditor({
         hidden
         accept="image/jpeg,image/png,image/webp"
         data-action="iconFile"
-        aria-label="选择空间图片"
+        aria-label={tr('选择空间图片')}
         disabled={disabled}
         onChange={(ev) => {
           const file = ev.currentTarget.files?.[0];
@@ -253,7 +257,7 @@ export function WorkspaceIconEditor({
       </div>
       <div className="space-symbols">
         <div className="row design-label">
-          <span className="fill">{value.image ? '自定义图片' : '空间图标'}</span>
+          <span className="fill">{value.image ? tr('自定义图片') : tr('空间图标')}</span>
           {value.image && (
             <button
               className="row restore-symbol"
@@ -262,7 +266,7 @@ export function WorkspaceIconEditor({
               onClick={() => preset(selected)}
             >
               <RotateCcw size={13} />
-              还原图标
+              {tr('还原图标')}
             </button>
           )}
           <Button
@@ -281,8 +285,8 @@ export function WorkspaceIconEditor({
               role="group"
               className="crop-window"
               tabIndex={0}
-              title="拖动或使用方向键调整图片位置"
-              aria-label="图片位置，使用方向键调整"
+              title={tr('拖动或使用方向键调整图片位置')}
+              aria-label={tr('图片位置，使用方向键调整')}
               onPointerDown={(ev) => {
                 if (disabled || ev.button !== 0) return;
                 ev.currentTarget.setPointerCapture(ev.pointerId);
@@ -319,10 +323,10 @@ export function WorkspaceIconEditor({
             </div>
             <div className="fill crop-options">
               <div className="row">
-                <span className="fill">拖动图片调整位置</span>
+                <span className="fill">{tr('拖动图片调整位置')}</span>
                 <Icon
                   icon={RotateCcw}
-                  title="重置裁剪"
+                  title={tr('重置裁剪')}
                   disabled={disabled}
                   size={14}
                   onClick={() => changeCrop({ ...crop, x: 0, y: 0, zoom: 1 })}
@@ -332,7 +336,7 @@ export function WorkspaceIconEditor({
                 <ZoomOut size={16} />
                 <input
                   className="fill"
-                  aria-label="缩放图片"
+                  aria-label={tr('缩放图片')}
                   type="range"
                   min={1}
                   max={4}
@@ -346,9 +350,9 @@ export function WorkspaceIconEditor({
             </div>
           </div>
         ) : (
-          <div className="symbol-grid" role="group" aria-label="空间图标">
+          <div className="symbol-grid" role="group" aria-label={tr('空间图标')}>
             {workspaceSymbols.map((key) => {
-              const [Glyph, label] = icons[key];
+              const [Glyph, label] = icons()[key];
               return (
                 <button
                   key={key}
@@ -367,13 +371,13 @@ export function WorkspaceIconEditor({
         )}
       </div>
       {!value.image && (
-        <div className="row folder-palette" role="group" aria-label="图标颜色">
-          <span className="fill">图标颜色</span>
+        <div className="row folder-palette" role="group" aria-label={tr('图标颜色')}>
+          <span className="fill">{tr('图标颜色')}</span>
           {folderColors.map((item, i) => (
             <button
               key={item}
-              title={colorNames[i]}
-              aria-label={colorNames[i]}
+              title={colorNames()[i]}
+              aria-label={colorNames()[i]}
               className={'folder-color hue-' + item}
               disabled={disabled}
               aria-pressed={value.color === item}
@@ -386,10 +390,10 @@ export function WorkspaceIconEditor({
       )}
       <small>
         {dragging
-          ? '松开鼠标，使用这张图片'
+          ? tr('松开鼠标，使用这张图片')
           : value.image
-            ? '仅在本机保存裁剪后的图标，原图可以移动或删除。'
-            : '可拖入 PNG、JPG 或 WebP 图片，最大 10 MB。'}
+            ? tr('仅在本机保存裁剪后的图标，原图可以移动或删除。')
+            : tr('可拖入 PNG、JPG 或 WebP 图片，最大 10 MB。')}
       </small>
     </div>
   );

@@ -1,3 +1,4 @@
+import { issueLabel, isEnglish, tr, uiLocale } from '../shared/i18n';
 import { FlagText, flagTextOnly } from './region-flag';
 import { useEffect, useState } from 'react';
 import {
@@ -65,13 +66,18 @@ function ClockFace({ e }: any) {
   let date = '',
     clock = '';
   try {
-    clock = now.toLocaleTimeString('zh-CN', {
+    clock = now.toLocaleTimeString(uiLocale(), {
       ...options,
       hour12: false,
       hour: '2-digit',
       minute: '2-digit',
     });
-    date = now.toLocaleDateString('zh-CN', { ...options, month: 'long', day: 'numeric', weekday: 'long' });
+    date = now.toLocaleDateString(uiLocale(), {
+      ...options,
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+    });
   } catch {
     clock = e.name;
   }
@@ -107,9 +113,9 @@ function Start({ e, s, run }: any) {
             id="startSearch"
             value={input}
             onChange={(v) => edit(v.target.value)}
-            placeholder="搜索 Google 或输入网址"
+            placeholder={tr('搜索 Google 或输入网址')}
           />
-          <button type="submit" aria-label="前往">
+          <button type="submit" aria-label={tr('前往')}>
             <ArrowUp size={18} />
           </button>
         </form>
@@ -132,7 +138,7 @@ function Start({ e, s, run }: any) {
         <div className="fill" />
         <button className="row" onClick={() => a.show('editor', { e })}>
           <Settings2 size={15} />
-          自定义
+          {tr('自定义')}
         </button>
       </div>
     </div>
@@ -204,14 +210,14 @@ export function Browser() {
             <div className="fill" />
             <Icon
               icon={LayoutGrid}
-              title="返回空间总览  ⌥ S"
+              title={tr('返回空间总览  ⌥ S')}
               size={17}
               data-action="overview"
               onClick={a.overview}
             />
-            <Icon icon={PanelLeftClose} title="收起侧栏  ⌘ B" onClick={a.collapse} />
+            <Icon icon={PanelLeftClose} title={tr('收起侧栏  ⌘ B')} onClick={a.collapse} />
           </div>
-          <button className="switch-space" title="切换容器" onClick={() => a.show('switcher')}>
+          <button className="switch-space" title={tr('切换容器')} onClick={() => a.show('switcher')}>
             <img src={cover(e.cover)} />
             <strong className="cut fill">
               <ContainerName name={e.name} />
@@ -225,8 +231,10 @@ export function Browser() {
                 key={t.id}
                 tabIndex={0}
                 role="button"
-                title={t.title + '\n' + t.url}
-                className={'tab ' + (t.id === tab.id ? 'selected ' : '') + (hover === t.id ? 'moving' : '')}
+                title={(t.home ? tr('新标签页') : t.title) + '\n' + t.url}
+                className={
+                  'tab ' + (t.id === tab.id ? 'selected ' : '') + (hover === t.id ? 'moving' : '')
+                }
                 onClick={() => choose(t.id)}
                 onKeyDown={(ev) => {
                   if (ev.key === 'Enter') choose(t.id);
@@ -259,12 +267,12 @@ export function Browser() {
                 ) : (
                   <Site url={t.url} />
                 )}
-                <span className="fill cut">{t.title}</span>
+                <span className="fill cut">{t.home ? tr('新标签页') : t.title}</span>
                 {(t.audible || t.muted) && (
                   <Icon
                     size={13}
                     icon={t.muted ? VolumeX : Volume2}
-                    title={t.muted ? '取消静音' : '静音'}
+                    title={t.muted ? tr('取消静音') : tr('静音')}
                     onClick={(v: any) => {
                       v.stopPropagation();
                       run('mute', { id: t.id });
@@ -275,35 +283,35 @@ export function Browser() {
                   size={13}
                   className="close-tab"
                   icon={X}
-                  title="关闭标签页"
+                  title={tr('关闭标签页')}
                   onClick={(v: any) => byId(v, t.id)}
                 />
               </div>
             ))}
             <button className="tab new-tab" data-action="newtab" onClick={() => run('new')}>
               <Plus size={16} />
-              <span className="fill">新标签页</span>
+              <span className="fill">{tr('新标签页')}</span>
               <small>⌘ T</small>
             </button>
           </div>
           <div className="browser-bottom">
             <button
               className={'current-proxy ' + (s.issue ? 'red' : '')}
-              title={flagTextOnly(s.issue || networkSummary(a, e) + ' · 编辑线路')}
+              title={flagTextOnly(issueLabel(s.issue) || tr('{0} · 编辑线路', networkSummary(a, e)))}
               onClick={() => a.show('editor', { e, tab: 'proxy' })}
             >
               <Globe2 size={15} />
               <span className="cut fill">
-                {s.issue ? '代理异常' : <FlagText text={networkSummary(a, e)} />}
+                {s.issue ? tr('代理异常') : <FlagText text={networkSummary(a, e)} />}
               </span>
               <i className={'dot ' + (s.issue ? 'warn' : 'green')} />
             </button>
             <div className="row">
-              <Icon icon={Bookmark} title="书签" onClick={() => a.show('bookmarks')} />
-              <Icon icon={History} title="访问记录  ⌘ Y" onClick={() => a.show('history')} />
-              <Icon icon={Download} title="下载" onClick={() => a.show('downloads')} />
+              <Icon icon={Bookmark} title={tr('书签')} onClick={() => a.show('bookmarks')} />
+              <Icon icon={History} title={tr('访问记录  ⌘ Y')} onClick={() => a.show('history')} />
+              <Icon icon={Download} title={tr('下载')} onClick={() => a.show('downloads')} />
               <div className="fill" />
-              <Icon icon={Settings2} title="编辑容器" onClick={() => a.show('editor', { e })} />
+              <Icon icon={Settings2} title={tr('编辑容器')} onClick={() => a.show('editor', { e })} />
             </div>
           </div>
         </aside>
@@ -314,26 +322,32 @@ export function Browser() {
             <>
               <div className="traffic-space" />
               <Icon
-                title="返回空间总览  ⌥ S"
+                title={tr('返回空间总览  ⌥ S')}
                 data-action="overview"
                 icon={LayoutGrid}
                 size={17}
                 onClick={a.overview}
               />
-              <Icon title="展开侧栏" icon={PanelLeftOpen} onClick={a.collapse} />
+              <Icon title={tr('展开侧栏')} icon={PanelLeftOpen} onClick={a.collapse} />
             </>
           )}
-          <Icon icon={ChevronLeft} title="后退" size={20} disabled={!tab.back} onClick={() => run('back')} />
+          <Icon
+            icon={ChevronLeft}
+            title={tr('后退')}
+            size={20}
+            disabled={!tab.back}
+            onClick={() => run('back')}
+          />
           <Icon
             icon={ChevronRight}
-            title="前进"
+            title={tr('前进')}
             size={20}
             disabled={!tab.forward}
             onClick={() => run('forward')}
           />
           <Icon
             icon={tab.loading ? X : RotateCw}
-            title={tab.loading ? '停止加载' : '重新加载'}
+            title={tab.loading ? tr('停止加载') : tr('重新加载')}
             disabled={tab.home}
             onClick={() => run(tab.loading ? 'stop' : 'reload')}
           />
@@ -357,10 +371,10 @@ export function Browser() {
             )}
             <input
               key={tab.id}
-              placeholder="搜索或输入网址"
+              placeholder={tr('搜索或输入网址')}
               value={value}
               spellCheck={false}
-              aria-label="网址"
+              aria-label={tr('网址')}
               id="address"
               onBlur={() => {
                 edit(false);
@@ -381,7 +395,7 @@ export function Browser() {
             {tab.zoom !== 100 && (
               <button
                 className="zoom-indicator"
-                title="恢复实际大小"
+                title={tr('恢复实际大小')}
                 type="button"
                 onClick={() => run('zoom', { by: 0 })}
               >
@@ -390,7 +404,7 @@ export function Browser() {
             )}
             {!tab.home && !tab.error && (
               <Icon
-                title={active ? '移除书签' : '添加书签'}
+                title={active ? tr('移除书签') : tr('添加书签')}
                 className={active ? 'starred' : ''}
                 icon={Star}
                 size={15}
@@ -400,21 +414,26 @@ export function Browser() {
           </form>
           {s.issue && (
             <Icon
-              title={s.issue}
+              title={issueLabel(s.issue)}
               icon={AlertTriangle}
               className="red"
               onClick={() => a.show('browserMenu')}
             />
           )}
           <Icon
-            title="扩展"
+            title={tr('扩展')}
             aria-haspopup="menu"
             icon={Puzzle}
             size={17}
             onClick={(event: any) => anchor('extensionsMenu', event.currentTarget)}
           />
-          {a.collapsed && <Icon title="新标签页" icon={Plus} onClick={() => run('new')} />}
-          <Icon title="更多浏览选项" icon={Ellipsis} size={19} onClick={() => a.show('browserMenu')} />
+          {a.collapsed && <Icon title={tr('新标签页')} icon={Plus} onClick={() => run('new')} />}
+          <Icon
+            title={tr('更多浏览选项')}
+            icon={Ellipsis}
+            size={19}
+            onClick={() => a.show('browserMenu')}
+          />
           {tab.loading && <div className="load-bar" />}
         </div>
         {a.find && (
@@ -422,7 +441,7 @@ export function Browser() {
             <Search size={14} />
             <input
               id="finder"
-              placeholder="在网页中查找"
+              placeholder={tr('在网页中查找')}
               value={word}
               onChange={(ev) => {
                 search(ev.target.value);
@@ -434,9 +453,9 @@ export function Browser() {
               }}
             />
             <small>{word && a.result ? a.result.index + ' / ' + a.result.total : ''}</small>
-            <Icon icon={ChevronUp} title="上一处" onClick={() => find(false)} />
-            <Icon icon={ChevronDown} title="下一处" onClick={() => find()} />
-            <Icon icon={X} title="关闭查找" onClick={closeFind} />
+            <Icon icon={ChevronUp} title={tr('上一处')} onClick={() => find(false)} />
+            <Icon icon={ChevronDown} title={tr('下一处')} onClick={() => find()} />
+            <Icon icon={X} title={tr('关闭查找')} onClick={closeFind} />
           </div>
         )}
         {tab.home ? (
@@ -444,20 +463,23 @@ export function Browser() {
         ) : tab.error ? (
           <Empty
             icon={CloudOff}
-            title={s.issue ? '代理连接中断' : '无法打开这个页面'}
-            sub={(s.issue || host(tab.url)) + ' · ' + tab.error}
+            title={s.issue ? tr('代理连接中断') : tr('无法打开这个页面')}
+            sub={(issueLabel(s.issue) || host(tab.url)) + ' · ' + tab.error}
           >
             <div className="row">
               <Button icon={RotateCw} onClick={() => run('reload')}>
-                重新加载
+                {tr('重新加载')}
               </Button>
               {(a.live[e.id]?.proxyMode ?? e.proxyMode) === 'mihomo' && (
                 <>
-                  <Button data-action="editNetwork" onClick={() => a.show('editor', { e, tab: 'proxy' })}>
-                    网络代理
+                  <Button
+                    data-action="editNetwork"
+                    onClick={() => a.show('editor', { e, tab: 'proxy' })}
+                  >
+                    {tr('网络代理')}
                   </Button>
                   <Button className="primary" onClick={() => a.restart(e)}>
-                    重启代理
+                    {tr('重启代理')}
                   </Button>
                 </>
               )}
@@ -483,38 +505,42 @@ export function BrowserMenu() {
   return (
     <Dialog title={e.name} width={405}>
       <div className="setting-row compact-row">
-        <span className="fill">网页缩放</span>
-        <Icon title="缩小" icon={Minus} onClick={() => a.shortcut('zoomOut', true)} />
-        <button className="flat" title="恢复实际大小" onClick={() => a.shortcut('zoomReset', true)}>
+        <span className="fill">{tr('网页缩放')}</span>
+        <Icon title={tr('缩小')} icon={Minus} onClick={() => a.shortcut('zoomOut', true)} />
+        <button
+          className="flat"
+          title={tr('恢复实际大小')}
+          onClick={() => a.shortcut('zoomReset', true)}
+        >
           {t.zoom}%
         </button>
-        <Icon title="放大" icon={Plus} onClick={() => a.shortcut('zoomIn', true)} />
+        <Icon title={tr('放大')} icon={Plus} onClick={() => a.shortcut('zoomIn', true)} />
       </div>
-      {s.issue && <p className="error-text">{s.issue}</p>}
+      {s.issue && <p className="error-text">{issueLabel(s.issue)}</p>}
       <div className="menu-list">
         <MenuItem icon={LayoutGrid} onClick={a.overview} tip="⌥ S">
-          返回空间总览
+          {tr('返回空间总览')}
         </MenuItem>
         <MenuItem icon={Plus} onClick={() => run('new')} tip="⌘ T">
-          新标签页
+          {tr('新标签页')}
         </MenuItem>
         <MenuItem icon={RotateCcw} onClick={() => run('reopen')} tip="⇧ ⌘ T">
-          恢复关闭的标签页
+          {tr('恢复关闭的标签页')}
         </MenuItem>
         <MenuItem icon={Search} onClick={() => run('find')} disabled={t.home} tip="⌘ F">
-          页内查找
+          {tr('页内查找')}
         </MenuItem>
         <MenuItem icon={Bookmark} onClick={() => a.show('bookmarks')}>
-          书签
+          {tr('书签')}
         </MenuItem>
         <MenuItem icon={History} onClick={() => a.show('history')}>
-          访问记录
+          {tr('访问记录')}
         </MenuItem>
         <MenuItem icon={Download} onClick={() => a.show('downloads')}>
-          下载记录
+          {tr('下载记录')}
         </MenuItem>
         <MenuItem icon={Printer} onClick={() => run('print')} disabled={t.home} tip="⌘ P">
-          打印
+          {tr('打印')}
         </MenuItem>
         <hr />
         {(a.live[e.id]?.proxyMode ?? e.proxyMode) === 'mihomo' && (
@@ -525,11 +551,11 @@ export function BrowserMenu() {
               a.restart(e);
             }}
           >
-            重启代理
+            {tr('重启代理')}
           </MenuItem>
         )}
         <MenuItem icon={Settings2} onClick={() => a.show('editor', { e })}>
-          编辑容器
+          {tr('编辑容器')}
         </MenuItem>
         <MenuItem
           icon={Power}
@@ -538,7 +564,7 @@ export function BrowserMenu() {
             a.stop(e);
           }}
         >
-          关闭并保留数据
+          {tr('关闭并保留数据')}
         </MenuItem>
       </div>
     </Dialog>
@@ -547,7 +573,7 @@ export function BrowserMenu() {
 export function Switcher() {
   const a = useApp();
   return (
-    <Dialog title="切换容器" sub={a.workspace.name} width={410}>
+    <Dialog title={tr('切换容器')} sub={a.workspace.name} width={410}>
       <div className="switchlist">
         {a.envs.map((e: any) => (
           <button
@@ -578,10 +604,10 @@ export function Switcher() {
       </div>
       <div className="row switch-actions">
         <Button icon={LayoutGrid} onClick={a.overview}>
-          空间总览
+          {tr('空间总览')}
         </Button>
         <Button icon={Plus} onClick={() => a.show('editor')}>
-          新建容器
+          {tr('新建容器')}
         </Button>
       </div>
     </Dialog>
@@ -593,7 +619,7 @@ export function Library({ type }: any) {
     [q, search] = useState('');
   const downloads = type === 'downloads',
     book = type === 'bookmarks',
-    title = downloads ? '下载记录' : book ? '书签' : '访问记录';
+    title = downloads ? tr('下载记录') : book ? tr('书签') : tr('访问记录');
   useEffect(() => {
     if (!book) cmd(type).then(set);
     return api.listen((k: string, d: any) => {
@@ -604,32 +630,40 @@ export function Library({ type }: any) {
     [v.name, v.url, v.title].join(' ').toLowerCase().includes(q.toLowerCase()),
   );
   return (
-    <Dialog title={title} width={540} sub={downloads ? '仅显示本次运行中的下载' : '仅当前容器可见'}>
+    <Dialog
+      title={title}
+      width={540}
+      sub={downloads ? tr('仅显示本次运行中的下载') : tr('仅当前容器可见')}
+    >
       <div className="row">
-        <SearchBox hint={'搜索' + title} value={q} set={search} />
+        <SearchBox
+          hint={tr('搜索{0}', isEnglish() ? title.toLowerCase() : title)}
+          value={q}
+          set={search}
+        />
         <div className="fill" />
         {type === 'history' && list.length > 0 && (
           <Button
             className="red"
             onClick={() =>
               a.confirm(
-                '清空访问记录？',
-                '仅清除当前容器的访问记录，保留登录和书签。',
+                tr('清空访问记录？'),
+                tr('仅清除当前容器的访问记录，保留登录和书签。'),
                 () => cmd('clearHistory'),
-                '清空',
+                tr('清空'),
                 true,
               )
             }
           >
-            清空记录
+            {tr('清空记录')}
           </Button>
         )}
       </div>
       {!entries.length ? (
         <Empty
           icon={book ? Star : downloads ? Download : History}
-          title={q ? '没有匹配项' : '暂无' + title}
-          sub={book ? '浏览网页时按 ⌘ D 添加书签' : ''}
+          title={q ? tr('没有匹配项') : tr('暂无{0}', isEnglish() ? title.toLowerCase() : title)}
+          sub={book ? tr('浏览网页时按 ⌘ D 添加书签') : ''}
         />
       ) : (
         <div className="history-list">
@@ -643,10 +677,10 @@ export function Library({ type }: any) {
                     <small>
                       {(
                         {
-                          completed: '已完成',
-                          cancelled: '已取消',
-                          progressing: '下载中',
-                          interrupted: '中断',
+                          completed: tr('已完成'),
+                          cancelled: tr('已取消'),
+                          progressing: tr('下载中'),
+                          interrupted: tr('中断'),
                         } as any
                       )[v.state] || v.state}{' '}
                       · {(v.bytes / 1048576).toFixed(2)} MB
@@ -655,14 +689,14 @@ export function Library({ type }: any) {
                   {v.state === 'completed' ? (
                     <Icon
                       icon={FolderOpen}
-                      title="在访达中显示"
+                      title={tr('在访达中显示')}
                       onClick={() => cmd('download', { action: 'reveal', key: v.key })}
                     />
                   ) : (
                     v.state === 'progressing' && (
                       <Icon
                         icon={X}
-                        title="取消下载"
+                        title={tr('取消下载')}
                         onClick={() => cmd('download', { action: 'cancel', key: v.key })}
                       />
                     )
@@ -683,7 +717,11 @@ export function Library({ type }: any) {
                     <small>{v.url}</small>
                   </button>
                   {book ? (
-                    <Icon icon={Trash2} title="删除书签" onClick={() => cmd('unbookmark', { url: v.url })} />
+                    <Icon
+                      icon={Trash2}
+                      title={tr('删除书签')}
+                      onClick={() => cmd('unbookmark', { url: v.url })}
+                    />
                   ) : (
                     <small>{time(v.time)}</small>
                   )}

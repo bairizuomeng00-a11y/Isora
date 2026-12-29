@@ -1,3 +1,5 @@
+import { githubProxy } from '../shared/github';
+import { tr } from '../shared/i18n';
 import { dialog } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -20,19 +22,19 @@ type Candidate = Pick<ProxySource, 'name' | 'type' | 'url'>;
 type Entry = SubscriptionPreview['entries'][number];
 type Plan = { token: string; entries: Entry[]; targets: Map<number, Candidate> };
 let pending: Plan | undefined;
-const unavailable = '未找到节点，请使用含 proxies 的 Clash YAML';
+const unavailable = () => tr('未找到节点，请使用含 proxies 的 Clash YAML');
 const busy = new Set<string>();
 
 async function localText(file: string) {
   const stat = await fs.stat(file).catch(() => null);
-  if (!stat?.isFile()) throw Error('文件不存在或无法读取');
-  if (stat.size > maxFileSize) throw Error('文件超过 16 MB');
+  if (!stat?.isFile()) throw Error(tr('文件不存在或无法读取'));
+  if (stat.size > maxFileSize) throw Error(tr('文件超过 16 MB'));
   try {
     const content = await fs.readFile(file, 'utf8');
     if (content.includes('\0')) throw Error();
     return content;
   } catch {
-    throw Error('请使用 UTF-8 文本文件');
+    throw Error(tr('请使用 UTF-8 文本文件'));
   }
 }
 
@@ -45,14 +47,20 @@ function previewBuilder() {
   const entries: Entry[] = [],
     targets = new Map<number, Candidate>();
   function add(item: Candidate, from: string, reason?: string) {
-    if (entries.length >= maxImports) throw Error('一次最多导入 ' + maxImports + ' 个订阅');
+    if (entries.length >= maxImports) throw Error(tr('一次最多导入 {0} 个订阅', maxImports));
     const index = entries.length;
     const key = sourceKey(item);
     const skip =
       reason ||
-      (!key ? '链接格式无效' : known.has(key) ? '已添加' : seen.has(key) ? '重复链接' : undefined);
-    const origin = item.type === 'file' ? '本地 YAML' : key ? new URL(key).host : '';
-    let name = item.name || origin || '无效链接';
+      (!key
+        ? tr('链接格式无效')
+        : known.has(key)
+          ? tr('已添加')
+          : seen.has(key)
+            ? tr('重复链接')
+            : undefined);
+    const origin = item.type === 'file' ? tr('本地 YAML') : key ? new URL(key).host : '';
+    let name = item.name || origin || tr('无效链接');
     if (!skip) {
       let suffix = 1,
         base = name;
@@ -67,9 +75,10 @@ function previewBuilder() {
     for (const item of links)
       add(
         { type: 'subscription', url: item.url, name: (links.length === 1 && name) || item.label },
-        (file ? file + ' · ' : '') + '第 ' + item.line + ' 项',
+        tr('{0}第 {1} 项', file ? file + ' · ' : '', item.line),
       );
-    if (!links.length) add({ type: 'subscription', url: '', name: file || '空列表' }, '', '未找到订阅链接');
+    if (!links.length)
+      add({ type: 'subscription', url: '', name: file || tr('空列表') }, '', tr('未找到订阅链接'));
   }
   return {
     add,
@@ -85,7 +94,7 @@ function previewBuilder() {
 async function preview(text?: string, name = ''): Promise<SubscriptionPreview | null> {
   const plan = previewBuilder();
   if (text !== undefined) {
-    if (typeof text !== 'string' || text.length > maxFileSize) throw Error('链接列表过大');
+    if (typeof text !== 'string' || text.length > maxFileSize) throw Error(tr('链接列表过大'));
     plan.addLinks(parseLinkLines(text), '', name.trim().slice(0, 100));
     return plan.finish();
   }
@@ -93,14 +102,14 @@ async function preview(text?: string, name = ''): Promise<SubscriptionPreview | 
     properties: ['openFile', 'multiSelections'],
     filters: [
       {
-        name: '订阅链接列表或 Clash 配置',
+        name: tr('订阅链接列表或 Clash 配置'),
         extensions: ['txt', 'list', 'csv', 'conf', 'yaml', 'yml', 'json'],
       },
     ],
-    title: '导入订阅文件',
+    title: tr('导入订阅文件'),
   });
   if (result.canceled || !result.filePaths.length) return null;
-  if (result.filePaths.length > maxImports) throw Error('一次最多选择 ' + maxImports + ' 个文件');
+  if (result.filePaths.length > maxImports) throw Error(tr('一次最多选择 {0} 个文件', maxImports));
   for (const file of result.filePaths) {
     const base = path.basename(file);
     const ext = path.extname(file);
@@ -120,22 +129,23 @@ async function preview(text?: string, name = ''): Promise<SubscriptionPreview | 
 function failureReason(e: unknown) {
   const m = e instanceof Error ? e.message : '';
   if (
-    /^订阅返回 HTTP \d{3}$|^GitHub 连接失败，请检查本机代理 127\.0\.0\.1:7897$/.test(m) ||
+    (/\d{3}$/.test(m) && m === tr('订阅返回 HTTP {0}', m.slice(-3))) ||
+    m === tr('GitHub 连接失败，请检查本机代理 {0}', githubProxy) ||
     [
-      '订阅超过 16 MB',
-      '文件不存在或无法读取',
-      '文件超过 16 MB',
-      '请使用 UTF-8 文本文件',
-      unavailable,
-      '订阅正在更新',
-      '订阅源已移除',
-      '此订阅已添加',
-      '无效的订阅地址',
+      tr('订阅超过 16 MB'),
+      tr('文件不存在或无法读取'),
+      tr('文件超过 16 MB'),
+      tr('请使用 UTF-8 文本文件'),
+      unavailable(),
+      tr('订阅正在更新'),
+      tr('订阅源已移除'),
+      tr('此订阅已添加'),
+      tr('无效的订阅地址'),
     ].includes(m)
   )
     return m;
-  if (/timeout|timed out|aborted/i.test(m)) return '请求超时';
-  return '获取失败，请检查地址和网络';
+  if (/timeout|timed out|aborted/i.test(m)) return tr('请求超时');
+  return tr('获取失败，请检查地址和网络');
 }
 
 async function load(source: ProxySource) {
@@ -144,14 +154,14 @@ async function load(source: ProxySource) {
       ? await localText(source.url)
       : await fetchSubscription(source.url, store.getConfig().subscriptionUserAgent);
   const nodes = parseYamlContent(raw, source.id);
-  if (!nodes.length) throw Error(unavailable);
+  if (!nodes.length) throw Error(unavailable());
   return { raw, nodes };
 }
 function commit(source: ProxySource, data: Awaited<ReturnType<typeof load>>, create = false) {
   const original = store.listSources().find((s) => s.id === source.id);
-  if (!original && !create) throw Error('订阅源已移除');
+  if (!original && !create) throw Error(tr('订阅源已移除'));
   if (create && store.listSources().some((s) => sourceKey(s) === sourceKey(source)))
-    throw Error('此订阅已添加');
+    throw Error(tr('此订阅已添加'));
   const nodes = create ? data.nodes : preserveNodeIds(store.listNodes(source.id), data.nodes);
   const result = { ...source, nodeCount: nodes.length, lastUpdated: new Date().toISOString() };
   store.saveNodes(source.id, nodes);
@@ -160,12 +170,18 @@ function commit(source: ProxySource, data: Awaited<ReturnType<typeof load>>, cre
   return result;
 }
 function newSource(item: Candidate): ProxySource {
-  return { ...item, id: store.newId(), createdAt: new Date().toISOString(), nodeCount: 0, lastUpdated: '' };
+  return {
+    ...item,
+    id: store.newId(),
+    createdAt: new Date().toISOString(),
+    nodeCount: 0,
+    lastUpdated: '',
+  };
 }
 
 async function importSelection(token: string, indexes: number[]): Promise<SubscriptionResult> {
   if (!pending || pending.token !== token || !Array.isArray(indexes))
-    throw Error('请重新选择文件或粘贴链接');
+    throw Error(tr('请重新选择文件或粘贴链接'));
   const { targets } = pending;
   pending = undefined;
   const chosen = new Set(indexes);
@@ -191,18 +207,18 @@ async function importSelection(token: string, indexes: number[]): Promise<Subscr
 async function update(id: string, edit?: { name?: string; url?: string }) {
   const sources = store.listSources();
   const source = sources.find((s) => s.id === id);
-  if (!source) throw Error('订阅源不存在');
-  if (busy.has(id)) throw Error('订阅正在更新');
+  if (!source) throw Error(tr('订阅源不存在'));
+  if (busy.has(id)) throw Error(tr('订阅正在更新'));
   if (edit?.name?.trim()) source.name = edit.name.trim().slice(0, 100);
   if (edit) {
     if (source.type === 'file' || edit.url === undefined || edit.url === source.url)
       return store.saveSource(source);
     const url = asSubscriptionUrl(edit.url);
-    if (!url) throw Error('无效的订阅地址');
-    if (sources.some((s) => s.id !== id && sourceKey(s) === url)) throw Error('此订阅已添加');
+    if (!url) throw Error(tr('无效的订阅地址'));
+    if (sources.some((s) => s.id !== id && sourceKey(s) === url)) throw Error(tr('此订阅已添加'));
     source.url = url;
   }
-  if (!source.url) throw Error('该订阅由容器包导入，没有可刷新的原始文件');
+  if (!source.url) throw Error(tr('该订阅由容器包导入，没有可刷新的原始文件'));
   busy.add(id);
   try {
     // Do not overwrite a working URL, node list or backup on a rejected edit.
@@ -224,7 +240,7 @@ export function registerSubscriptionImport() {
   );
   trustedHandle('proxy:addSub', async (_e, raw: string, name: string) => {
     const url = asSubscriptionUrl(raw);
-    if (!url) throw Error('请填写 HTTP 或 HTTPS 订阅地址');
+    if (!url) throw Error(tr('请填写 HTTP 或 HTTPS 订阅地址'));
     const source = newSource({
       name: name.trim().slice(0, 100) || new URL(url).host,
       url,

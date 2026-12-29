@@ -1,3 +1,4 @@
+import { listSeparator, tr } from '../../shared/i18n';
 import { app, dialog } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import { asInstalled, checkManifest, readManifest, type LibraryEntry } from './m
 
 const root = () => path.join(app.getPath('userData'), 'Local Extensions');
 const file = () => path.join(app.getPath('userData'), 'data', 'extension-library.json');
-const damaged = () => Error('扩展库清单异常，未覆盖原设置');
+const damaged = () => Error(tr('扩展库清单异常，未覆盖原设置'));
 
 export function readCatalog(): LibraryEntry[] {
   if (!fs.existsSync(file())) return [];
@@ -51,7 +52,7 @@ function saveCatalog(items: LibraryEntry[]) {
 }
 export function findCandidate(id: string) {
   const item = readCatalog().find((v) => v.id === id);
-  if (!item) throw Error('扩展已从库中移除');
+  if (!item) throw Error(tr('扩展已从库中移除'));
   return item;
 }
 
@@ -88,7 +89,7 @@ export function catalogView() {
 export function editCatalog(action: string, id: string, enabled?: boolean) {
   const rows = readCatalog(),
     row = rows.find((x) => x.id === id);
-  if (!row) throw Error('扩展已从库中移除');
+  if (!row) throw Error(tr('扩展已从库中移除'));
   if (action === 'default' && typeof enabled === 'boolean') {
     if (enabled) checkManifest(row);
     row.defaultEnabled = enabled;
@@ -96,25 +97,25 @@ export function editCatalog(action: string, id: string, enabled?: boolean) {
   } else if (action === 'remove') {
     // Existing registrations can still point at this directory.
     saveCatalog(rows.filter((x) => x.id !== id));
-  } else throw Error('无效的扩展库操作');
+  } else throw Error(tr('无效的扩展库操作'));
 }
 
 let importing = false;
 export async function importCandidate() {
-  if (importing) throw Error('请等待当前导入完成');
+  if (importing) throw Error(tr('请等待当前导入完成'));
   importing = true;
   let scratch: string | undefined;
   try {
     const win = shellWindow();
     const choice = await dialog.showOpenDialog(win, {
-      title: '添加到扩展库',
-      message: '选择扩展 ZIP 或直接包含 manifest.json 的文件夹',
+      title: tr('添加到扩展库'),
+      message: tr('选择扩展 ZIP 或直接包含 manifest.json 的文件夹'),
       properties: ['openFile', 'openDirectory'],
-      filters: [{ name: '扩展压缩包', extensions: ['zip'] }],
+      filters: [{ name: tr('扩展压缩包'), extensions: ['zip'] }],
     });
     if (choice.canceled || choice.filePaths.length !== 1) return;
     await fs.promises.mkdir(root(), { recursive: true, mode: 0o700 });
-    if (!(await fs.promises.lstat(root())).isDirectory()) throw Error('扩展库文件夹不可用');
+    if (!(await fs.promises.lstat(root())).isDirectory()) throw Error(tr('扩展库文件夹不可用'));
     scratch = await fs.promises.mkdtemp(path.join(root(), '.import-'));
     const staging = path.join(scratch, 'source');
     await fs.promises.mkdir(staging, { mode: 0o700 });
@@ -122,16 +123,16 @@ export async function importCandidate() {
     const destination = path.join(root(), digest);
     const { entry, permissions } = readManifest(directory, destination);
     const duplicate = () => readCatalog().some((x) => x.id === entry.id || x.folder === entry.folder);
-    if (duplicate()) throw Error('扩展库中已有「' + entry.name + '」');
+    if (duplicate()) throw Error(tr('扩展库中已有「{0}」', entry.name));
     const result = await dialog.showMessageBox(win, {
       type: 'question',
-      message: '将「' + entry.name + '」加入扩展库？',
-      detail:
-        '版本 ' +
-        entry.version +
-        ' · 导入后可在各容器单独启用。请只导入可信扩展。\n\n所请求的权限或网站\n' +
-        (permissions.join('、') || '无'),
-      buttons: ['取消', '加入扩展库'],
+      message: tr('将「{0}」加入扩展库？', entry.name),
+      detail: tr(
+        '版本 {0} · 导入后可在各容器单独启用。请只导入可信扩展。\n\n所请求的权限或网站\n{1}',
+        entry.version,
+        permissions.join(listSeparator()) || tr('无'),
+      ),
+      buttons: [tr('取消'), tr('加入扩展库')],
       defaultId: 0,
       cancelId: 0,
     });
@@ -142,10 +143,10 @@ export async function importCandidate() {
       const verify = path.join(scratch, 'verify');
       await fs.promises.mkdir(verify, { mode: 0o700 });
       if ((await stagePackage(destination, verify)).digest !== digest)
-        throw Error('扩展目录已变更，已保留原副本');
+        throw Error(tr('扩展目录已变更，已保留原副本'));
     } else await fs.promises.rename(directory, destination);
     checkManifest(entry);
-    if (duplicate()) throw Error('扩展库中已有「' + entry.name + '」');
+    if (duplicate()) throw Error(tr('扩展库中已有「{0}」', entry.name));
     saveCatalog([...readCatalog(), entry]);
     return { id: entry.id, name: entry.name };
   } finally {

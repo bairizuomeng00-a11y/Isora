@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import crypto from 'node:crypto';
@@ -9,9 +10,9 @@ const execFileAsync = promisify(execFile);
 
 export interface ParsedCert {
   pem: string;
-  spkiFingerprint: string;   // base64(sha256(SPKI DER))
+  spkiFingerprint: string; // base64(sha256(SPKI DER))
   sha256Fingerprint: string; // "AA:BB:..." for display
-  sha1Hex: string;           // lowercase hex, for macOS/Windows deletion
+  sha1Hex: string; // lowercase hex, for macOS/Windows deletion
   subject: string;
   suggestedName: string;
 }
@@ -66,15 +67,35 @@ export async function addCertToOsTrust(
     if (process.platform === 'darwin') {
       const kchain = path.join(os.homedir(), 'Library', 'Keychains', 'login.keychain-db');
       await execFileAsync('security', [
-        'add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', kchain, certPath,
+        'add-trusted-cert',
+        '-r',
+        'trustRoot',
+        '-p',
+        'ssl',
+        '-k',
+        kchain,
+        certPath,
       ]);
     } else if (process.platform === 'linux') {
       const nssDb = path.join(os.homedir(), '.pki', 'nssdb');
       if (!fs.existsSync(nssDb)) {
-        return { success: false, error: '未找到 NSS 数据库 (~/.pki/nssdb)，请安装 libnss3-tools 并执行 mkdir -p ~/.pki/nssdb && certutil -d sql:~/.pki/nssdb -N' };
+        return {
+          success: false,
+          error: tr(
+            '未找到 NSS 数据库 (~/.pki/nssdb)，请安装 libnss3-tools 并执行 mkdir -p ~/.pki/nssdb && certutil -d sql:~/.pki/nssdb -N',
+          ),
+        };
       }
       await execFileAsync('certutil', [
-        '-A', '-n', certName, '-t', 'CT,c,c', '-i', certPath, '-d', `sql:${nssDb}`,
+        '-A',
+        '-n',
+        certName,
+        '-t',
+        'CT,c,c',
+        '-i',
+        certPath,
+        '-d',
+        `sql:${nssDb}`,
       ]);
     } else if (process.platform === 'win32') {
       await execFileAsync('certutil.exe', ['-addstore', '-user', 'Root', certPath]);
@@ -95,17 +116,21 @@ export async function removeCertFromOsTrust(sha1Hex: string, certName: string): 
       try {
         await execFileAsync('security', ['delete-certificate', '-Z', sha1Hex, kchain]);
       } catch {
-        throw new Error('无法按指纹移除证书，请在钥匙串中检查。');
+        throw new Error(tr('无法按指纹移除证书，请在钥匙串中检查。'));
       }
     } else if (process.platform === 'linux') {
       const nssDb = path.join(os.homedir(), '.pki', 'nssdb');
       if (fs.existsSync(nssDb)) {
-        await execFileAsync('certutil', ['-D', '-n', certName, '-d', `sql:${nssDb}`])
-          .catch(() => { /* ignore */ });
+        await execFileAsync('certutil', ['-D', '-n', certName, '-d', `sql:${nssDb}`]).catch(() => {
+          /* ignore */
+        });
       }
     } else if (process.platform === 'win32') {
-      await execFileAsync('certutil.exe', ['-delstore', '-user', 'Root', sha1Hex])
-        .catch(() => { /* ignore */ });
+      await execFileAsync('certutil.exe', ['-delstore', '-user', 'Root', sha1Hex]).catch(() => {
+        /* ignore */
+      });
     }
-  } catch (error) { throw error; }
+  } catch (error) {
+    throw error;
+  }
 }

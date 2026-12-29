@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { BrowserWindow, ipcMain } from 'electron';
 let window: BrowserWindow;
 export function bindWindow(win: BrowserWindow) {
@@ -15,7 +16,7 @@ export function trustedHandle(name: string, fn: Function) {
       event.senderFrame !== window.webContents.mainFrame ||
       !event.senderFrame.url.startsWith('file:')
     )
-      throw Error('只允许本地管理界面操作');
+      throw Error(tr('只允许本地管理界面操作'));
     return fn(event, ...args);
   });
 }

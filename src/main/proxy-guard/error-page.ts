@@ -1,4 +1,5 @@
 // 代理故障提示页：完全本地生成，CSP 禁止任何外部加载，避免提示页自身再发出网络请求
+import { tr, uiLocale } from '../../shared/i18n';
 import type { ProxyFailureDiagnosis } from './proxy-failure';
 
 export interface ErrorPageInput {
@@ -9,10 +10,16 @@ export interface ErrorPageInput {
   diagnosis: ProxyFailureDiagnosis;
 }
 
-const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
 
 function esc(value: string): string {
-  return value.replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
+  return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
 }
 
 const STYLE = `
@@ -31,19 +38,19 @@ button{padding:6px 20px;font-size:14px;cursor:pointer}
 export function buildProxyErrorPage(input: ErrorPageInput): string {
   const { envName, lineLabel, url, errorText, diagnosis } = input;
   return `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
+<html lang="${uiLocale()}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>${esc(diagnosis.title)}</title><style>${STYLE}</style></head>
 <body><main>
 <h1>${esc(diagnosis.title)}</h1>
-<p class="guard">为防止泄漏真实 IP，浏览器不会绕过代理直连，此次访问已被阻断。</p>
+<p class="guard">${esc(tr('为防止泄漏真实 IP，浏览器不会绕过代理直连，此次访问已被阻断。'))}</p>
 <p class="detail">${esc(diagnosis.detail)}</p>
 <dl>
-<dt>环境</dt><dd>${esc(envName)}</dd>
-<dt>线路</dt><dd>${esc(lineLabel)}</dd>
-<dt>地址</dt><dd>${esc(url)}</dd>
-<dt>错误</dt><dd><code>${esc(errorText)}</code></dd>
+<dt>${esc(tr('环境'))}</dt><dd>${esc(envName)}</dd>
+<dt>${esc(tr('线路'))}</dt><dd>${esc(lineLabel)}</dd>
+<dt>${esc(tr('地址'))}</dt><dd>${esc(url)}</dd>
+<dt>${esc(tr('错误'))}</dt><dd><code>${esc(errorText)}</code></dd>
 </dl>
-<button type="button" onclick="location.reload()">重试</button>
+<button type="button" onclick="location.reload()">${esc(tr('重试'))}</button>
 </main></body></html>`;
 }

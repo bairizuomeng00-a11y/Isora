@@ -1,4 +1,4 @@
-import brand from '../../shared/brand.json';
+import { coreStopped, tr, appTitle } from '../../shared/i18n';
 // 代理故障的识别与诊断：只根据 Chrome 错误码与 mihomo 状态得出结论，不做任何网络请求
 
 /** Chrome 中明确与代理链路相关的网络错误 */
@@ -36,11 +36,14 @@ export function isProxyFailure(errorText: string): boolean {
 }
 
 export function shouldDiagnose(mode: 'mihomo' | 'simple', errorText: string): boolean {
-  return isProxyFailure(errorText) || (mode === 'mihomo' && CONNECTION_ERRORS.has(chromiumError(errorText)));
+  return (
+    isProxyFailure(errorText) || (mode === 'mihomo' && CONNECTION_ERRORS.has(chromiumError(errorText)))
+  );
 }
 
 /** mihomo 意外退出时在主界面显示的异常说明 */
-export const CORE_DOWN_ISSUE = '代理核心 mihomo 已退出，浏览器已断网（不会直连）';
+// This stable value also identifies a stopped process across a language change.
+export const CORE_DOWN_ISSUE = coreStopped;
 
 export type ProxyFailureKind = 'core-down' | 'node-down' | 'proxy-unreachable' | 'target-unreachable';
 
@@ -56,29 +59,37 @@ export type DiagnoseInput =
   | { mode: 'mihomo'; errorText: string; nodeName: string; coreRunning: boolean; nodeDelay: number }
   | { mode: 'simple'; errorText: string };
 
-function diagnoseMihomo(input: Extract<DiagnoseInput, { mode: 'mihomo' }>): ProxyFailureDiagnosis | null {
+function diagnoseMihomo(
+  input: Extract<DiagnoseInput, { mode: 'mihomo' }>,
+): ProxyFailureDiagnosis | null {
   if (!input.coreRunning) {
     return {
       kind: 'core-down',
-      title: '代理核心已停止',
-      detail: `该环境的 Mihomo 已退出。请在${brand.name}主界面点击「重启代理」，恢复后点击下方「重试」。`,
+      title: tr('代理核心已停止'),
+      detail: tr(
+        '该环境的 Mihomo 已退出。请在{0}主界面点击「重启代理」，恢复后点击下方「重试」。',
+        appTitle(),
+      ),
       issue: CORE_DOWN_ISSUE,
     };
   }
   if (input.nodeDelay < 0) {
     return {
       kind: 'node-down',
-      title: '线路不可用',
-      detail: `节点「${input.nodeName}」测速失败。若本机同时开启了 Clash TUN，可检查「网络代理 → 节点连接」，或稍后重试。`,
-      issue: `线路「${input.nodeName}」测速失败`,
+      title: tr('线路不可用'),
+      detail: tr(
+        '节点「{0}」测速失败。若本机同时开启了 Clash TUN，可检查「网络代理 → 节点连接」，或稍后重试。',
+        input.nodeName,
+      ),
+      issue: tr('线路「{0}」测速失败', input.nodeName),
     };
   }
   // 线路正常时，通用连接错误来自网站本身，保留 Chrome 原生错误页
   if (!isProxyFailure(input.errorText)) return null;
   return {
     kind: 'target-unreachable',
-    title: '目标网站无法通过代理访问',
-    detail: '代理线路本身可用，但无法经代理连接到该网站：网站可能暂时不可达，或拒绝了代理出口 IP。',
+    title: tr('目标网站无法通过代理访问'),
+    detail: tr('代理线路本身可用，但无法经代理连接到该网站：网站可能暂时不可达，或拒绝了代理出口 IP。'),
   };
 }
 
@@ -88,14 +99,16 @@ export function diagnoseProxyFailure(input: DiagnoseInput): ProxyFailureDiagnosi
   if (chromiumError(input.errorText) === 'net::ERR_PROXY_CONNECTION_FAILED') {
     return {
       kind: 'proxy-unreachable',
-      title: '无法连接代理服务器',
-      detail: '代理服务器没有响应，请确认代理程序（如 Burp Suite、mitmproxy）已启动且地址端口正确，然后点击「重试」。',
-      issue: '无法连接代理服务器',
+      title: tr('无法连接代理服务器'),
+      detail: tr(
+        '代理服务器没有响应，请确认代理程序（如 Burp Suite、mitmproxy）已启动且地址端口正确，然后点击「重试」。',
+      ),
+      issue: tr('无法连接代理服务器'),
     };
   }
   return {
     kind: 'target-unreachable',
-    title: '代理无法连接到目标网站',
-    detail: '代理服务器已连接，但它拒绝或无法建立到该网站的连接。',
+    title: tr('代理无法连接到目标网站'),
+    detail: tr('代理服务器已连接，但它拒绝或无法建立到该网站的连接。'),
   };
 }

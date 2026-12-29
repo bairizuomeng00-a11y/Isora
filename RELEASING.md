@@ -31,3 +31,9 @@ npm run release:local
 - 在二进制下载入口旁提供对应版本的 [Mihomo 源码](https://github.com/MetaCubeX/mihomo/archive/refs/tags/v1.19.36.tar.gz)及 [GPL v3](notices/Mihomo-LICENSE.txt)，持续保证用户可免费取得该对应源码。若使用自己的源码镜像，请核验快照与发布版本。
 - 单独说明第三方地理数据的来源及版本，保留 [地区数据声明](notices/Regional-Data.txt)。
 - 将校验文件放在发布包旁，下载后在同一目录运行 `shasum -a 256 -c SHA256SUMS.txt`。归档文件的散列用于核对完整性，发布者身份需通过可信渠道另行确认。
+
+## 界面语言回归
+
+- `npm run test:desktop` 在独立测试目录中检查系统语言、两种显式选择和重启后的偏好，验证容器资料不变。英文布局覆盖 920 × 610 和 1280 × 820 窗口，检查菜单、编辑器、仪表盘及明暗主题。
+- `npm run test:packaged` 启动已打包应用，切换中英文并核对关于页、版本号和重启后的语言。测试前请先重新打包。
+- 修改文案时，在 `src/shared/ui-en.json` 保留中英文的全部参数。`npm run typecheck` 检查键名，`npm test` 检查翻译和参数。

@@ -1,5 +1,7 @@
+import { tr, isEnglish } from '../shared/i18n';
 import {
   type Place,
+  areaLabel,
   countries,
   zoneNames,
   withoutFlags,
@@ -59,19 +61,22 @@ export function optionForPlace(p: Place, counts?: Map<string, number>): AreaOpti
   const count = counts?.get(p.id);
   const area =
     p.area && p.area !== p.english && p.area !== p.city && !['TW', 'HK', 'SG', 'MO'].includes(p.cc)
-      ? p.area
+      ? areaLabel(p)
       : '';
   return {
     id: p.id,
     place: p,
     cc: p.cc,
     label: regionLabel(p),
-    sub: [p.english !== p.city ? p.english : '', area, p.timezone].filter(Boolean).join(' · '),
-    badge: count ? count + ' 节点' : zoneOffset(p.timezone),
+    sub: [!isEnglish() && p.english !== p.city ? p.english : '', area, p.timezone]
+      .filter(Boolean)
+      .join(' · '),
+    badge: count ? tr('{0} 节点', count) : zoneOffset(p.timezone),
   };
 }
 function defaultZone(id: string) {
-  const [cc, city, english] = zoneNames[id] || [];
+  const [cc, native, english] = zoneNames[id] || [];
+  const city = isEnglish() ? english || id.split('/').at(-1)?.replaceAll('_', ' ') : native;
   return {
     id,
     label: cc
@@ -79,20 +84,29 @@ function defaultZone(id: string) {
       : id.replaceAll('_', ' '),
     cc,
     sub: id,
-    key: english,
+    key: [native, english].join(' '),
     badge: zoneOffset(id),
   };
 }
 export function optionForRule(rule: any, geo: boolean): AreaOption {
-  const label = withoutFlags(rule.name);
+  const raw = withoutFlags(rule.name);
   const cc = ruleCountry(rule.id, rule.name);
+  const label =
+    isEnglish() && rule.builtin
+      ? geo
+        ? cc === 'TW'
+          ? 'Taipei'
+          : rule.id.replace(/([a-z])([A-Z])/g, '$1 $2')
+        : defaultZone(rule.timezoneId).label
+      : raw;
   return {
     id: geo ? rule.id : rule.timezoneId,
     cc,
     label: label.replace(/\s*\(UTC[^)]*\)/, ''),
+    key: raw,
     sub: geo ? rule.latitude + ', ' + rule.longitude : rule.timezoneId,
     rule,
-    badge: rule.builtin ? '原版预设' : '自定义',
+    badge: rule.builtin ? tr('原版预设') : tr('自定义'),
   };
 }
 export function staticOptions(kind: AreaKind, config: any, extra = ''): AreaOption[] {
@@ -118,7 +132,11 @@ export function staticOptions(kind: AreaKind, config: any, extra = ''): AreaOpti
       if (used.has(rule.timezoneId)) continue;
       const entry = optionForRule(rule, false);
       const catalog = defaultZone(rule.timezoneId);
-      rows.push({ ...entry, key: catalog.label, badge: zoneOffset(rule.timezoneId) });
+      rows.push({
+        ...entry,
+        key: [entry.key, catalog.key, catalog.label].join(' '),
+        badge: zoneOffset(rule.timezoneId),
+      });
       used.add(entry.id);
     }
     const zones = [

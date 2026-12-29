@@ -1,3 +1,4 @@
+import { tr, languagePreference } from '../shared/i18n';
 import { savedInterface } from './proxy-guard/node-interface';
 import { coreUpdates } from './core-updates';
 import { initializeExtensions } from './sessions';
@@ -44,7 +45,7 @@ function notifyStatus(envId: string, runtime: Parameters<StatusCallback>[1]): vo
   statusCb?.(envId, runtime);
 }
 
-export function registerHandlers(): void {
+export function registerHandlers(onSettingsSaved?: (config: AppConfig) => void): void {
   // ── Settings ────────────────────────────────────────
   trustedHandle('settings:get', () => {
     const config = store.getConfig();
@@ -52,7 +53,11 @@ export function registerHandlers(): void {
     return config;
   });
 
-  trustedHandle('settings:save', (_e, config: AppConfig) => store.saveConfig(config));
+  trustedHandle('settings:save', (_e, config: AppConfig) => {
+    const saved = store.saveConfig({ ...config, uiLanguage: languagePreference(config.uiLanguage) });
+    onSettingsSaved?.(saved);
+    return saved;
+  });
   trustedHandle('rules:save', (_e, rules: Pick<AppConfig, 'geoRules' | 'timezoneRules'>) => {
     const current = store.getConfig();
     const builtinGeo = (current.geoRules ?? []).filter((rule) => rule.builtin);
@@ -60,7 +65,10 @@ export function registerHandlers(): void {
     return store.saveConfig({
       ...current,
       geoRules: [...builtinGeo, ...(rules.geoRules ?? []).filter((rule) => !rule.builtin)],
-      timezoneRules: [...builtinTimezone, ...(rules.timezoneRules ?? []).filter((rule) => !rule.builtin)],
+      timezoneRules: [
+        ...builtinTimezone,
+        ...(rules.timezoneRules ?? []).filter((rule) => !rule.builtin),
+      ],
     });
   });
 
@@ -114,12 +122,12 @@ export function registerHandlers(): void {
 
   trustedHandle('env:update', (_e, id: string, data: Partial<Environment>) => {
     const env = store.getEnv(id);
-    if (!env) throw new Error('容器不存在');
+    if (!env) throw new Error(tr('容器不存在'));
     return store.saveEnv({ ...env, ...data, id, proxyInterface: savedInterface(data, env) });
   });
 
   trustedHandle('env:delete', async (_e, id: string) => {
-    if (!store.getEnv(id)) throw Error('容器不存在');
+    if (!store.getEnv(id)) throw Error(tr('容器不存在'));
     await closeEnv(id);
     store.deleteEnv(id);
     library();
@@ -128,7 +136,7 @@ export function registerHandlers(): void {
 
   trustedHandle('env:launch', async (_e, id: string, external = false, background = false) => {
     const env = store.getEnv(id);
-    if (!env) throw new Error('容器不存在');
+    if (!env) throw new Error(tr('容器不存在'));
     const config = store.getConfig();
     const chromePath = config.chromePath || detectChrome();
 
@@ -156,7 +164,7 @@ export function registerHandlers(): void {
 
   trustedHandle('env:regenerateFP', (_e, id: string) => {
     const env = store.getEnv(id);
-    if (!env) throw new Error('容器不存在');
+    if (!env) throw new Error(tr('容器不存在'));
     return store.saveEnv({
       ...env,
       userAgent: generateUserAgent(),
@@ -180,11 +188,11 @@ export function registerHandlers(): void {
 
   trustedHandle('proxy:updateNodeYaml', (_e, nodeId: string, rawYaml: string) => {
     const node = store.getNode(nodeId);
-    if (!node) throw new Error('节点不存在');
+    if (!node) throw new Error(tr('节点不存在'));
     const raw = yaml.load(rawYaml);
     const parsed = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== 'object') throw new Error('无效的 YAML 格式');
-    if (!parsed['name']) throw new Error('YAML 缺少 name 字段');
+    if (!parsed || typeof parsed !== 'object') throw new Error(tr('无效的 YAML 格式'));
+    if (!parsed['name']) throw new Error(tr('YAML 缺少 name 字段'));
     const updated: ProxyNode = {
       ...node,
       delay: undefined,
@@ -214,7 +222,7 @@ export function registerHandlers(): void {
 
   let installing = false;
   trustedHandle('mihomo:download', async (event, downloadUrl: string) => {
-    if (installing) throw Error('正在安装 Mihomo');
+    if (installing) throw Error(tr('正在安装 Mihomo'));
     installing = true;
     try {
       await downloadMihomo(downloadUrl, (pct) => {
@@ -226,9 +234,9 @@ export function registerHandlers(): void {
   });
 
   trustedHandle('mihomo:uninstall', () => {
-    if (installing) throw Error('正在安装 Mihomo');
+    if (installing) throw Error(tr('正在安装 Mihomo'));
     if (Object.values(getAllRuntimes()).some((r) => r.proxyMode === 'mihomo'))
-      throw Error('请先停止使用订阅代理的容器');
+      throw Error(tr('请先停止使用订阅代理的容器'));
     uninstallMihomo();
   });
 
@@ -249,7 +257,7 @@ export function registerHandlers(): void {
   trustedHandle('script:update', (_e, id: string, data: Partial<Script>) => {
     const scripts = store.listScripts();
     const script = scripts.find((s) => s.id === id);
-    if (!script) throw new Error('脚本不存在');
+    if (!script) throw new Error(tr('脚本不存在'));
     return store.saveScript({ ...script, ...data, updatedAt: new Date().toISOString() });
   });
 
@@ -258,11 +266,11 @@ export function registerHandlers(): void {
   trustedHandle('script:run', async (_e, envId: string, content: string) => {
     const runtimes = getAllRuntimes();
     if (!runtimes[envId]?.running) {
-      throw new Error('容器未运行，请先启动该容器');
+      throw new Error(tr('容器未运行，请先启动该容器'));
     }
     const client = getCdpClient(envId);
     if (!client) {
-      throw new Error('CDP 尚未就绪，请稍后重试');
+      throw new Error(tr('CDP 尚未就绪，请稍后重试'));
     }
     return client.runScript(content);
   });
@@ -273,11 +281,11 @@ export function registerHandlers(): void {
   trustedHandle('cert:import', async () => {
     const win = BrowserWindow.getFocusedWindow();
     const result = await dialog.showOpenDialog(win!, {
-      title: '导入根证书',
+      title: tr('导入根证书'),
       properties: ['openFile'],
       filters: [
-        { name: '证书文件', extensions: ['pem', 'crt', 'cer', 'der', 'cert'] },
-        { name: '所有文件', extensions: ['*'] },
+        { name: tr('证书文件'), extensions: ['pem', 'crt', 'cer', 'der', 'cert'] },
+        { name: tr('所有文件'), extensions: ['*'] },
       ],
     });
     if (result.canceled || !result.filePaths[0]) return null;
@@ -285,14 +293,14 @@ export function registerHandlers(): void {
     const parsed = parseCertFile(filePath);
     const choice = await dialog.showMessageBox(win!, {
       type: 'warning',
-      title: '系统证书',
-      message: '将此证书添加到当前用户的 macOS 钥匙串？',
-      detail:
-        parsed.subject +
-        '\nSHA-256 ' +
-        parsed.sha256Fingerprint +
-        '\n这会影响本机其他应用。仅信任已核验的证书。',
-      buttons: ['取消', '导入并信任'],
+      title: tr('系统证书'),
+      message: tr('将此证书添加到当前用户的 macOS 钥匙串？'),
+      detail: tr(
+        '{0}\nSHA-256 {1}\n这会影响本机其他应用。仅信任已核验的证书。',
+        parsed.subject,
+        parsed.sha256Fingerprint,
+      ),
+      buttons: [tr('取消'), tr('导入并信任')],
       defaultId: 0,
       cancelId: 0,
     });

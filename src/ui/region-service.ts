@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import compatibility from '../shared/compatibility.json';
 import { useEffect, useMemo, useState } from 'react';
 import { cmd } from './common';
@@ -17,7 +18,7 @@ function stop() {
   window.clearTimeout(expiry);
   for (const task of tasks.values()) {
     window.clearTimeout(task.timer);
-    task.reject(new Error('离线地址库未能载入'));
+    task.reject(new Error(tr('离线地址库未能载入')));
   }
   tasks.clear();
 }
@@ -25,14 +26,14 @@ function connect() {
   window.clearTimeout(expiry);
   if (worker) return worker;
   const created = new Worker(new URL('./assets/region-worker.js', document.baseURI), {
-    name: '离线地区检索',
+    name: tr('离线地区检索'),
   });
   created.onmessage = ({ data }) => {
     const task = tasks.get(data.key);
     if (!task) return;
     window.clearTimeout(task.timer);
     tasks.delete(data.key);
-    if (data.failure) task.reject(new Error('无法查询该地点'));
+    if (data.failure) task.reject(new Error(tr('无法查询该地点')));
     else task.resolve(data.result);
     if (!tasks.size) expiry = window.setTimeout(stop, 60000);
   };

@@ -1,4 +1,4 @@
-import brand from '../shared/brand.json';
+import { tr, appTitle } from '../shared/i18n';
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
@@ -23,7 +23,7 @@ function load(file: string): WorkspaceIndex | undefined {
     /* Preserve the invalid file before recovery below. */
   }
   if (validWorkspaceIndex(parsed)) return parsed;
-  if (parsed?.version > 1) throw Error(`空间目录来自更高版本，请先更新${brand.name}`);
+  if (parsed?.version > 1) throw Error(tr('空间目录来自更高版本，请先更新{0}', appTitle()));
   fs.copyFileSync(file, file + '.recovery-' + Date.now(), fs.constants.COPYFILE_EXCL);
   return;
 }

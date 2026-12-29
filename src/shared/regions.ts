@@ -1,6 +1,13 @@
+import { tr, isEnglish } from './i18n';
 import metadata from '../data/region-meta.json';
 
-export type CountryInfo = [name: string, english: string, locale: string, other: string, primary: number];
+export type CountryInfo = [
+  name: string,
+  english: string,
+  locale: string,
+  other: string,
+  primary: number,
+];
 export const countries = metadata.countries as unknown as Record<string, CountryInfo>;
 export const zoneNames = metadata.zones as unknown as Record<string, [string, string, string]>;
 export const cityCodes: Readonly<Record<string, number>> = metadata.cityCodes;
@@ -13,6 +20,7 @@ export interface Place {
   city: string;
   english: string;
   area: string;
+  englishArea?: string;
   areaCode: string;
   timezone: string;
   language: string;
@@ -61,9 +69,16 @@ export function textKey(text: string) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, '');
 }
+export function cityLabel(p?: Place | null) {
+  return (isEnglish() ? p?.english : p?.city) || p?.city || p?.english || '';
+}
+export function areaLabel(p: Place) {
+  return (isEnglish() ? p.englishArea : p.area) || p.area;
+}
 export function regionLabel(p: Place) {
-  const region = countries[p.cc]?.[0] || p.cc;
-  return region === p.city ? region : region + ' · ' + p.city;
+  const region = countryLabel(p.cc);
+  const city = cityLabel(p);
+  return region === city ? region : region + ' · ' + city;
 }
 export const regionFields = (p: Place) => ({
   geoPreset: '',
@@ -106,36 +121,38 @@ export function zoneOffset(zone: string) {
   return offsets.get(zone)!;
 }
 const languageDisplay = new Intl.DisplayNames('zh-CN', { type: 'language' });
+const englishLanguages = new Intl.DisplayNames('en', { type: 'language' });
 export const langLabel = (tag: string) => {
   try {
-    return languageDisplay.of(tag) || tag;
+    return (isEnglish() ? englishLanguages : languageDisplay).of(tag) || tag;
   } catch {
     return tag;
   }
 };
 export function countryLabel(cc: string) {
-  return countries[cc]?.[0] || cc;
+  return countries[cc]?.[isEnglish() ? 1 : 0] || cc;
 }
 // Country / city labels are suggestions. No request is sent to the selected server.
 export function hintSource(hint: Suggestion) {
-  if (hint.source === 'custom') return '手动指定';
-  if (hint.kind === 'conflict') return '标注冲突';
-  if (hint.kind === 'multiple') return '同名地点';
-  if (hint.source === 'ip') return hint.approximate ? '入口 IP 附近' : '入口 IP 推测';
-  if (hint.kind === 'region') return '代表城市';
-  if (hint.source === 'name-ip') return '名称与入口 IP';
-  return '节点名称';
+  if (hint.source === 'custom') return tr('手动指定');
+  if (hint.kind === 'conflict') return tr('标注冲突');
+  if (hint.kind === 'multiple') return tr('同名地点');
+  if (hint.source === 'ip') return hint.approximate ? tr('入口 IP 附近') : tr('入口 IP 推测');
+  if (hint.kind === 'region') return tr('代表城市');
+  if (hint.source === 'name-ip') return tr('名称与入口 IP');
+  return tr('节点名称');
 }
 export function placeKeywords(hint?: Suggestion) {
   const p = hint?.places[0];
   return p
     ? [
-        countryLabel(p.cc),
+        countries[p.cc]?.[0],
         countries[p.cc]?.[1],
         p.cc,
         p.city,
         p.english,
         p.area,
+        p.englishArea,
         p.areaCode,
         p.language,
         p.timezone,

@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import compatibility from '../shared/compatibility.json';
 import { library } from './workspaces';
 // 环境导入/导出的 IPC 处理：文件对话框、参数校验、进度推送与待导入会话管理
@@ -22,8 +23,10 @@ interface PendingImport {
   manifest: BundleManifest;
 }
 
-const EXPORT_FILTERS = [{ name: '屿间容器包', extensions: [BUNDLE_EXTENSION] }];
-const IMPORT_FILTERS = [{ name: '屿间容器包', extensions: [BUNDLE_EXTENSION, ...compatibility.containerFiles] }];
+const exportFilters = () => [{ name: tr('屿间容器包'), extensions: [BUNDLE_EXTENSION] }];
+const importFilters = () => [
+  { name: tr('屿间容器包'), extensions: [BUNDLE_EXTENSION, ...compatibility.containerFiles] },
+];
 const MAX_FILENAME_LENGTH = 80;
 
 /** 同一时间只保留一个待确认的导入，渲染进程只持有 token，拿不到也传不回文件路径 */
@@ -52,7 +55,7 @@ function bundleDirs(): BundleDirs {
 }
 
 async function exclusive<T>(fn: () => Promise<T>): Promise<T> {
-  if (busy) throw new Error('已有导入/导出任务正在进行，请稍候');
+  if (busy) throw new Error(tr('已有导入/导出任务正在进行，请稍候'));
   busy = true;
   try {
     return await fn();
@@ -61,7 +64,10 @@ async function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-function progressSender(sender: WebContents, stage: TransferProgress['stage']): (percent: number) => void {
+function progressSender(
+  sender: WebContents,
+  stage: TransferProgress['stage'],
+): (percent: number) => void {
   return (percent) => {
     if (!sender.isDestroyed()) sender.send('env:transferProgress', { stage, percent });
   };
@@ -69,10 +75,10 @@ function progressSender(sender: WebContents, stage: TransferProgress['stage']): 
 
 function parseEnvIds(raw: unknown): string[] {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_BUNDLE_ITEMS) {
-    throw new Error(`请选择 1~${MAX_BUNDLE_ITEMS} 个容器`);
+    throw new Error(tr('请选择 1~{0} 个容器', MAX_BUNDLE_ITEMS));
   }
   if (!raw.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 64)) {
-    throw new Error('容器 ID 无效');
+    throw new Error(tr('容器 ID 无效'));
   }
   return [...new Set(raw as string[])];
 }
@@ -104,9 +110,9 @@ async function handleExport(
   const includeProfile = (rawOpts as { includeProfile?: unknown } | null)?.includeProfile === true;
   const win = BrowserWindow.fromWebContents(sender);
   const dialogOpts = {
-    title: '导出容器',
+    title: tr('导出容器'),
     defaultPath: path.join(app.getPath('downloads'), defaultExportName(envIds)),
-    filters: EXPORT_FILTERS,
+    filters: exportFilters(),
   };
   const result = win
     ? await dialog.showSaveDialog(win, dialogOpts)
@@ -131,7 +137,11 @@ async function handleExport(
 
 async function handleImportPreview(sender: WebContents): Promise<ImportPreview | null> {
   const win = BrowserWindow.fromWebContents(sender);
-  const dialogOpts = { title: '导入容器', properties: ['openFile' as const], filters: IMPORT_FILTERS };
+  const dialogOpts = {
+    title: tr('导入容器'),
+    properties: ['openFile' as const],
+    filters: importFilters(),
+  };
   const result = win
     ? await dialog.showOpenDialog(win, dialogOpts)
     : await dialog.showOpenDialog(dialogOpts);
@@ -153,7 +163,7 @@ async function handleImportPreview(sender: WebContents): Promise<ImportPreview |
 
 function getPendingImport(token: unknown): PendingImport {
   if (typeof token !== 'string' || !pendingImport || pendingImport.token !== token) {
-    throw new Error('导入会话已失效，请重新选择文件');
+    throw new Error(tr('导入会话已失效，请重新选择文件'));
   }
   return pendingImport;
 }
@@ -163,21 +173,24 @@ export function registerEnvTransferHandlers(): void {
 
   trustedHandle('env:importPreview', (e) => handleImportPreview(e.sender));
 
-  trustedHandle('env:importApply', (e, token: unknown, rawOverrides: unknown): Promise<ImportEnvResult> => {
-    const { filePath, manifest } = getPendingImport(token);
-    // 先校验参数再消费会话，参数有误时用户仍可修改后重试
-    const overrides = parseImportOverrides(rawOverrides, manifest.items.length);
-    pendingImport = null;
-    return exclusive(() =>
-      applyBundle(filePath, manifest, importDeps, bundleDirs(), {
-        overrides,
-        onProgress: progressSender(e.sender, 'import'),
-      }),
-    ).then((result) => {
-      library();
-      return result;
-    });
-  });
+  trustedHandle(
+    'env:importApply',
+    (e, token: unknown, rawOverrides: unknown): Promise<ImportEnvResult> => {
+      const { filePath, manifest } = getPendingImport(token);
+      // 先校验参数再消费会话，参数有误时用户仍可修改后重试
+      const overrides = parseImportOverrides(rawOverrides, manifest.items.length);
+      pendingImport = null;
+      return exclusive(() =>
+        applyBundle(filePath, manifest, importDeps, bundleDirs(), {
+          overrides,
+          onProgress: progressSender(e.sender, 'import'),
+        }),
+      ).then((result) => {
+        library();
+        return result;
+      });
+    },
+  );
 
   trustedHandle('env:importCancel', (_e, token: unknown) => {
     if (pendingImport && pendingImport.token === token) pendingImport = null;

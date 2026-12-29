@@ -21,6 +21,27 @@ VERSION = META["version"]
 OUT = Path("release")
 APP = OUT / (NAME + ".app")
 
+# macOS reads these strings before displaying a system permission prompt.
+# Localize the keys already shipped by the runtime without changing permissions.
+DESCRIPTIONS = {
+    "en": {
+        "NSCameraUsageDescription": "Share your camera with sites you approve in the current container.",
+        "NSMicrophoneUsageDescription": "Share your microphone with sites you approve in the current container.",
+        "NSLocationUsageDescription": "Share your location with sites you approve in the current container.",
+        "NSAudioCaptureUsageDescription": "Capture system audio when you choose to share it.",
+        "NSBluetoothAlwaysUsageDescription": "Connect to Bluetooth devices you choose.",
+        "NSBluetoothPeripheralUsageDescription": "Connect to Bluetooth devices you choose.",
+    },
+    "zh": {
+        "NSCameraUsageDescription": "仅向当前容器中经你同意的网站提供摄像头。",
+        "NSMicrophoneUsageDescription": "仅向当前容器中经你同意的网站提供麦克风。",
+        "NSLocationUsageDescription": "仅向当前容器中经你同意的网站提供位置。",
+        "NSAudioCaptureUsageDescription": "在你选择共享系统音频时采集音频。",
+        "NSBluetoothAlwaysUsageDescription": "连接你选择的蓝牙设备。",
+        "NSBluetoothPeripheralUsageDescription": "连接你选择的蓝牙设备。",
+    },
+}
+
 
 def run(*args):
     subprocess.run(args, check=True)
@@ -111,11 +132,9 @@ def package():
             rename_app(helper, NAME + " Helper" + label, IDENT + ".helper" + suffix)
         app = rename_app(
             app, NAME, IDENT, CFBundleIconFile="Isora.icns",
-            CFBundleDevelopmentRegion="zh_CN", ElectronAsarIntegrity=integrity,
+            CFBundleDevelopmentRegion="en", ElectronAsarIntegrity=integrity,
             LSApplicationCategoryType="public.app-category.productivity",
-            NSCameraUsageDescription="仅向当前容器中经你同意的网站提供摄像头。",
-            NSMicrophoneUsageDescription="仅向当前容器中经你同意的网站提供麦克风。",
-            NSLocationUsageDescription="仅向当前容器中经你同意的网站提供位置。",
+            **DESCRIPTIONS["en"],
             NSHumanReadableCopyright=f"{BRAND['name']} · {BRAND['english']} © 2026 Isora contributors · MITNC-1.0 · Upstream © 2026 taills (MIT)")
         # macOS localizes an unrenamed bundle by matching the base display name to its filename.
         resources = app / "Contents/Resources"
@@ -124,7 +143,8 @@ def package():
             raise ValueError("Missing locale resources")
         for lang in languages:
             display = BRAND["name"] if lang.stem.startswith("zh") else BRAND["english"]
-            labels = {"CFBundleDisplayName": display, "CFBundleName": display}
+            localized = DESCRIPTIONS["zh" if lang.stem.startswith("zh") else "en"]
+            labels = {"CFBundleDisplayName": display, "CFBundleName": display, **localized}
             (lang / "InfoPlist.strings").write_bytes(plistlib.dumps(labels, fmt=plistlib.FMT_BINARY))
         run("codesign", "--force", "--deep", "--sign", "-", "--timestamp=none", app)
         run("codesign", "--verify", "--deep", "--strict", "--verbose=1", app)

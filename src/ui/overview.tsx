@@ -1,4 +1,5 @@
-import {FlagText,flagTextOnly} from './region-flag';
+import { issueLabel, listSeparator, tr } from '../shared/i18n';
+import { FlagText, flagTextOnly } from './region-flag';
 import { useEffect, useState } from 'react';
 import {
   LayoutGrid,
@@ -58,71 +59,83 @@ export function CardMenu({ e, pos, close }: any) {
       {!r?.external && (
         <MenuItem
           icon={ArrowUpRight}
-          label={r ? '进入容器' : '开启并进入'}
+          label={r ? tr('进入容器') : tr('开启并进入')}
           disabled={a.busy.has(id)}
           onClick={act(() => a.enter(e))}
         />
       )}
       <MenuItem
         icon={r ? Power : Play}
-        label={r ? '关闭并保留数据' : '后台开启'}
+        label={r ? tr('关闭并保留数据') : tr('后台开启')}
         disabled={a.busy.has(id)}
         onClick={act(() => (r ? a.stop(e) : a.start(e)))}
       />
       {!r?.external && (
-        <MenuItem icon={Puzzle} label="管理扩展" onClick={act(() => a.show('extensions', { id }))} />
+        <MenuItem
+          icon={Puzzle}
+          label={tr('管理扩展')}
+          onClick={act(() => a.show('extensions', { id }))}
+        />
       )}
       {r && (r.proxyMode ?? e.proxyMode) === 'mihomo' && (
-        <MenuItem icon={RefreshCw} label="重启代理" onClick={act(() => a.restart(e))} />
+        <MenuItem icon={RefreshCw} label={tr('重启代理')} onClick={act(() => a.restart(e))} />
       )}
       <hr />
-      <MenuItem icon={SlidersHorizontal} label="编辑容器" onClick={act(() => a.show('editor', { e }))} />
+      <MenuItem
+        icon={SlidersHorizontal}
+        label={tr('编辑容器')}
+        onClick={act(() => a.show('editor', { e }))}
+      />
       <MenuItem
         icon={e.pinned ? PinOff : Pin}
-        label={e.pinned ? '取消置顶' : '置顶容器'}
+        label={e.pinned ? tr('取消置顶') : tr('置顶容器')}
         onClick={act(() => a.patch(e, { pinned: !e.pinned }))}
       />
       <MenuItem
         icon={ArrowRightLeft}
-        label="移至空间…"
+        label={tr('移至空间…')}
         data-action="moveContainer"
         onClick={act(() => a.show('move', { ids: [id] }))}
       />
-      <MenuItem icon={Copy} label="复制配置" onClick={act(() => a.show('editor', { copy: e }))} />
-      <MenuItem icon={FileDown} label="导出容器…" onClick={act(() => a.show('export', { ids: [id] }))} />
+      <MenuItem icon={Copy} label={tr('复制配置')} onClick={act(() => a.show('editor', { copy: e }))} />
+      <MenuItem
+        icon={FileDown}
+        label={tr('导出容器…')}
+        onClick={act(() => a.show('export', { ids: [id] }))}
+      />
       <MenuItem
         icon={Fingerprint}
-        label="重新生成指纹"
+        label={tr('重新生成指纹')}
         disabled={!!r}
         onClick={act(() =>
           a.confirm(
-            '重新生成「' + e.name + '」的指纹？',
-            '保留网站数据和代理。指纹改变可能让网站要求重新验证登录。',
+            tr('重新生成「{0}」的指纹？', e.name),
+            tr('保留网站数据和代理。指纹改变可能让网站要求重新验证登录。'),
             async () => {
               await api.envRegenerateFP(id);
               await a.refresh();
-              a.toast('已更新指纹');
+              a.toast(tr('已更新指纹'));
             },
-            '重新生成',
+            tr('重新生成'),
           ),
         )}
       />
       {!r && (
         <MenuItem
           icon={ExternalLink}
-          label="Chrome 兼容模式…"
+          label={tr('Chrome 兼容模式…')}
           onClick={act(() =>
             a.confirm(
-              '用外部 Chrome 打开？',
-              '此模式会单独启动 Chrome，沿用原版的扩展能力。它和内嵌版使用不同的登录与标签数据。',
+              tr('用外部 Chrome 打开？'),
+              tr('此模式会单独启动 Chrome，沿用原版的扩展能力。它和内嵌版使用不同的登录与标签数据。'),
               () => a.enter(e, true),
-              '打开 Chrome',
+              tr('打开 Chrome'),
             ),
           )}
         />
       )}
       <hr />
-      <MenuItem icon={Trash2} label="删除容器…" danger onClick={act(() => a.remove([e]))} />
+      <MenuItem icon={Trash2} label={tr('删除容器…')} danger onClick={act(() => a.remove([e]))} />
     </Popover>
   );
 }
@@ -131,7 +144,7 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
     id = e.id,
     r = a.live[id],
     s = a.spaces[id],
-    activity = a.busy.get(id),
+    activity = a.busy.get(id) && tr(a.busy.get(id)),
     busy = !!activity;
   const shot = a.config.previews !== false && r && a.previews[id];
   const menu = (ev: any) => {
@@ -144,27 +157,34 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
     });
   };
   const enter = () =>
-    multi || chosen ? onPick(id) : r?.external ? a.toast('正在外部 Chrome 中运行') : a.enter(e);
+    multi || chosen ? onPick(id) : r?.external ? a.toast(tr('正在外部 Chrome 中运行')) : a.enter(e);
   const title = e.name;
   const text = networkSummary(a, e);
   const desc = r?.proxyIssue
-    ? '代理异常'
+    ? tr('代理异常')
     : r?.external
-      ? 'Chrome 兼容模式'
+      ? tr('Chrome 兼容模式')
       : r
-        ? (s?.tabs?.length ?? 1) + ' 个标签页'
+        ? tr('{0} 个标签页', s?.tabs?.length ?? 1)
         : platform(e);
   const pin = () => a.patch(e, { pinned: !e.pinned });
-  const foreground = multi ? '选择' : r?.external ? '正在外部 Chrome 中运行' : r ? '进入' : '开启并进入';
-  const status =
-    activity || (r?.proxyIssue ? '代理异常' : r?.external ? '外部 Chrome' : r ? '运行中' : '已关闭');
-  const statusHint =
-    r?.proxyIssue ||
-    (r?.external
-      ? '此容器在外部 Chrome 中运行'
+  const foreground = multi
+    ? tr('选择')
+    : r?.external
+      ? tr('正在外部 Chrome 中运行')
       : r
-        ? '网页和网络连接仍在后台运行，点击封面即可继续浏览'
-        : '网页和网络连接已关闭，本机资料已保留');
+        ? tr('进入')
+        : tr('开启并进入');
+  const status =
+    activity ||
+    (r?.proxyIssue ? tr('代理异常') : r?.external ? tr('外部 Chrome') : r ? tr('运行中') : tr('已关闭'));
+  const statusHint =
+    issueLabel(r?.proxyIssue) ||
+    (r?.external
+      ? tr('此容器在外部 Chrome 中运行')
+      : r
+        ? tr('网页和网络连接仍在后台运行，点击封面即可继续浏览')
+        : tr('网页和网络连接已关闭，本机资料已保留'));
   const stateLabel = (
     <span className="container-state" role="status" title={statusHint}>
       <i className={'dot ' + (busy ? 'pending' : r?.proxyIssue ? 'warn' : r ? 'green' : 'idle')} />
@@ -178,9 +198,10 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
       data-action={r ? 'stopContainer' : 'startContainer'}
       disabled={busy}
       aria-busy={busy}
-      aria-label={(activity || (r ? '关闭' : '开启')) + ' ' + title}
+      aria-label={(activity || (r ? tr('关闭') : tr('开启'))) + ' ' + title}
       title={
-        activity || (r ? '关闭容器 · 保留本机资料，未提交的内容可能丢失' : '后台开启 · 点击封面可直接进入')
+        activity ||
+        (r ? tr('关闭容器 · 保留本机资料，未提交的内容可能丢失') : tr('后台开启 · 点击封面可直接进入'))
       }
       onClick={(event) => {
         // A double click on a fast-starting container must not stop it again.
@@ -192,13 +213,13 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
       <svg className="power-glyph" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
         <path fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
       </svg>
-      {kind === 'line' && (activity || (r ? '关闭' : '开启'))}
+      {kind === 'line' && (activity || (r ? tr('关闭') : tr('开启')))}
     </button>
   );
   const pick = (
     <button
       className={'choice ' + (chosen ? 'chosen' : '')}
-      aria-label={'选择 ' + title}
+      aria-label={tr('选择 {0}', title)}
       onClick={(ev) => {
         ev.stopPropagation();
         onPick(id);
@@ -229,7 +250,13 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
           disabled={busy && !multi}
           className="cover"
           onClick={enter}
-          title={multi ? '选择容器' : r?.external ? statusHint : foreground + '容器 · ' + statusHint}
+          title={
+            multi
+              ? tr('选择容器')
+              : r?.external
+                ? statusHint
+                : tr('{0}容器 · {1}', foreground, statusHint)
+          }
         >
           <img src={shot?.image || cover(e.cover)} alt="" className={shot ? 'snapshot' : ''} />
           {shot?.page && (
@@ -238,7 +265,7 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
           {!shot && <span className="glaze" />}
           {kind === 'tile' && !multi && !busy && !r?.external && (
             <span className="enter-arrow" aria-hidden="true">
-              {r ? '继续浏览' : '开启并进入'} <ArrowUpRight size={15} />
+              {r ? tr('继续浏览') : tr('开启并进入')} <ArrowUpRight size={15} />
             </span>
           )}
         </button>
@@ -250,7 +277,7 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
               ) : (
                 <button
                   type="button"
-                  title={e.pinned ? '取消置顶' : '置顶'}
+                  title={e.pinned ? tr('取消置顶') : tr('置顶')}
                   className={'float-icon ' + (e.pinned ? 'pinned' : '')}
                   onClick={pin}
                 >
@@ -263,7 +290,7 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
                 <div className="cover-ops">
                   <button
                     type="button"
-                    title="复制配置"
+                    title={tr('复制配置')}
                     className="float-icon"
                     onClick={() => a.show('editor', { copy: e })}
                   >
@@ -272,7 +299,7 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
                   <button
                     type="button"
                     className="float-icon"
-                    title="编辑容器"
+                    title={tr('编辑容器')}
                     onClick={() => a.show('editor', { e })}
                   >
                     <Settings2 size={16} />
@@ -291,9 +318,11 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
           <ContainerName name={title} />
           {kind === 'line' && e.pinned && <Pin size={12} />}
         </div>
-        <div className="card-meta" title={flagTextOnly(r?.proxyIssue || text)}>
+        <div className="card-meta" title={flagTextOnly(issueLabel(r?.proxyIssue) || text)}>
           <Globe2 size={13} />
-          <span className="cut"><FlagText text={text}/></span>
+          <span className="cut">
+            <FlagText text={text} />
+          </span>
           {kind === 'tile' && (
             <>
               <b>·</b>
@@ -312,7 +341,13 @@ function ContainerTile({ e, kind, onPick, onMenu, chosen, multi }: any) {
           {power}
         </>
       )}
-      <Icon icon={Ellipsis} size={19} title={'更多操作 · ' + title} className="tile-more" onClick={menu} />
+      <Icon
+        icon={Ellipsis}
+        size={19}
+        title={tr('更多操作 · {0}', title)}
+        className="tile-more"
+        onClick={menu}
+      />
     </article>
   );
 }
@@ -358,8 +393,9 @@ export function Overview() {
     }
     setLaunching(false);
     reset();
-    if (failed.length) a.toast('未能开启 ' + failed.join('、') + '。请检查网络与节点。', true);
-    else a.toast('已在后台开启 ' + count + ' 个容器');
+    if (failed.length)
+      a.toast(tr('未能开启 {0}。请检查网络与节点。', failed.join(listSeparator())), true);
+    else a.toast(tr('已在后台开启 {0} 个容器', count));
   };
   const onMenu = (e: any, pos: any) => m({ e, pos });
   useEffect(() => {
@@ -375,20 +411,20 @@ export function Overview() {
   }, [menu, multi, a.modal]);
   return (
     <div className="page overview">
-      <Header title="空间总览">
+      <Header title={tr('空间总览')}>
         <Button icon={FileInput} onClick={a.importSpaces}>
-          导入
+          {tr('导入')}
         </Button>
         <Button className="primary" icon={Plus} onClick={() => a.show('editor')} data-action="create">
-          新建容器
+          {tr('新建容器')}
         </Button>
       </Header>
       <div className="toolbar">
         <div className="filters">
           {[
-            ['all', '全部'],
-            ['running', '运行中'],
-            ['pinned', '已置顶'],
+            ['all', tr('全部')],
+            ['running', tr('运行中')],
+            ['pinned', tr('已置顶')],
           ].map(([k, v]) => (
             <button
               key={k}
@@ -403,9 +439,9 @@ export function Overview() {
           ))}
         </div>
         <div className="fill" />
-        <SearchBox value={query} set={q} hint="搜索容器" id="search" />
+        <SearchBox value={query} set={q} hint={tr('搜索容器')} id="search" />
         <Icon
-          title={multi ? '取消选择' : '批量选择'}
+          title={multi ? tr('取消选择') : tr('批量选择')}
           active={multi}
           icon={SquareCheck}
           size={17}
@@ -419,8 +455,8 @@ export function Overview() {
             localStorage.setItem('view', v);
           }}
           items={[
-            ['tile', '网格', LayoutGrid],
-            ['line', '列表', List],
+            ['tile', tr('网格'), LayoutGrid],
+            ['line', tr('列表'), List],
           ]}
         />
       </div>
@@ -431,15 +467,15 @@ export function Overview() {
             checked={!!envs.length && envs.every((e: any) => selected.includes(e.id))}
             onChange={(ev) => set(ev.target.checked ? envs.map((e: any) => e.id) : [])}
           />
-          <span className="fill">已选 {targets.length} 个容器</span>
+          <span className="fill">{tr('已选 {0} 个容器', targets.length)}</span>
           <Button
             icon={Play}
-            title="在后台开启所选容器"
+            title={tr('在后台开启所选容器')}
             onClick={startBatch}
             busy={launching}
             disabled={!targets.some((e: any) => !a.live[e.id])}
           >
-            开启
+            {tr('开启')}
           </Button>
           <Button
             disabled={launching || !targets.length}
@@ -447,18 +483,18 @@ export function Overview() {
             onClick={() => a.show('move', { ids: selected, onDone: reset })}
             icon={ArrowRightLeft}
           >
-            移动
+            {tr('移动')}
           </Button>
           <Button
             disabled={launching || !targets.length}
             onClick={() => a.show('export', { ids: selected })}
             icon={FileDown}
           >
-            导出
+            {tr('导出')}
           </Button>
           <Button
             icon={Power}
-            title="关闭所选容器并保留数据"
+            title={tr('关闭所选容器并保留数据')}
             disabled={launching || !targets.some((e: any) => a.live[e.id])}
             onClick={() =>
               a.guard(async () => {
@@ -467,7 +503,7 @@ export function Overview() {
               })
             }
           >
-            关闭
+            {tr('关闭')}
           </Button>
           <Button
             disabled={launching || !targets.length}
@@ -475,16 +511,22 @@ export function Overview() {
             icon={Trash2}
             onClick={() => a.remove(targets, reset)}
           >
-            删除
+            {tr('删除')}
           </Button>
-          <Button onClick={reset}>完成</Button>
+          <Button onClick={reset}>{tr('完成')}</Button>
         </div>
       )}
       <div className="page-scroll">
         {!envs.length && (query || filter !== 'all') ? (
           <Empty
             icon={query ? SearchX : filter === 'running' ? Power : Pin}
-            title={query ? '没有匹配的容器' : filter === 'running' ? '没有运行中的容器' : '还没有置顶容器'}
+            title={
+              query
+                ? tr('没有匹配的容器')
+                : filter === 'running'
+                  ? tr('没有运行中的容器')
+                  : tr('还没有置顶容器')
+            }
           >
             <Button
               onClick={() => {
@@ -492,7 +534,7 @@ export function Overview() {
                 setFilter('all');
               }}
             >
-              查看全部
+              {tr('查看全部')}
             </Button>
           </Empty>
         ) : (
@@ -509,9 +551,9 @@ export function Overview() {
               />
             ))}
             {!multi && !query && filter === 'all' && (
-              <button className="add-space" onClick={() => a.show('editor')} title="新建容器">
+              <button className="add-space" onClick={() => a.show('editor')} title={tr('新建容器')}>
                 <Plus size={kind === 'line' ? 17 : 30} strokeWidth={1.5} />
-                <span>新建容器</span>
+                <span>{tr('新建容器')}</span>
               </button>
             )}
           </div>
@@ -542,16 +584,18 @@ export function Transfer({ data: d }: any) {
           items.map((x) => ({
             name: x.name,
             proxy:
-              x.node === 'keep' || x.node === 'none' ? { kind: x.node } : { kind: 'node', nodeId: x.node },
+              x.node === 'keep' || x.node === 'none'
+                ? { kind: x.node }
+                : { kind: 'node', nodeId: x.node },
           })),
         );
         await a.refresh();
-        a.toast('已导入 ' + r.imported.length + ' 个容器');
+        a.toast(tr('已导入 {0} 个容器', r.imported.length));
         a.close();
       } else {
         const result = await api.envExport(d.ids, { includeProfile: include });
         if (result) {
-          a.toast('已导出 ' + result.count + ' 个容器');
+          a.toast(tr('已导出 {0} 个容器', result.count));
           a.close();
         }
       }
@@ -564,7 +608,7 @@ export function Transfer({ data: d }: any) {
   };
   return (
     <Dialog
-      title={imp ? '导入容器' : '导出 ' + d.ids.length + ' 个容器'}
+      title={imp ? tr('导入容器') : tr('导出 {0} 个容器', d.ids.length)}
       width={imp ? 650 : 475}
       close={close}
       busy={busy}
@@ -572,10 +616,10 @@ export function Transfer({ data: d }: any) {
         <>
           {busy && <span className="fill muted">{a.progress}%</span>}
           <Button disabled={busy} onClick={close}>
-            取消
+            {tr('取消')}
           </Button>
           <Button busy={busy} className="primary" onClick={save}>
-            {imp ? '确认导入' : '选择位置'}
+            {imp ? tr('确认导入') : tr('选择位置')}
           </Button>
         </>
       }
@@ -583,14 +627,18 @@ export function Transfer({ data: d }: any) {
       {imp ? (
         <>
           <p className="muted">
-            {pre.fileName} · {items.length} 个容器。浏览器数据按原内核保留，原版 Chrome
-            登录状态请用兼容模式验证。
+            {tr(
+              '{0} · {1} 个容器。浏览器数据按原内核保留，原版 Chrome 登录状态请用兼容模式验证。',
+              pre.fileName,
+              items.length,
+            )}
           </p>
           <div className="import-items">
             {pre.items.map((item: any, i: number) => (
               <div key={i}>
                 <small>
-                  {item.hasProfile ? '含用户数据' : '仅配置'} · <FlagText text={item.proxyLabel||''}/>
+                  {item.hasProfile ? tr('含用户数据') : tr('仅配置')} ·{' '}
+                  <FlagText text={item.proxyLabel || ''} />
                 </small>
                 <div className="row">
                   <input
@@ -605,11 +653,11 @@ export function Transfer({ data: d }: any) {
                       set(items.map((v, k) => (k === i ? { ...v, node: ev.target.value } : v)))
                     }
                   >
-                    <option value="keep">保持原配置</option>
-                    <option value="none">使用系统网络</option>
+                    <option value="keep">{tr('保持原配置')}</option>
+                    <option value="none">{tr('使用系统网络')}</option>
                     {a.nodes.map((n: any) => (
                       <option key={n.id} value={n.id}>
-                        {flagTextOnly(a.sourceNames.get(n.sourceId)||'')} · {flagTextOnly(n.name)}
+                        {flagTextOnly(a.sourceNames.get(n.sourceId) || '')} · {flagTextOnly(n.name)}
                       </option>
                     ))}
                   </select>
@@ -622,10 +670,12 @@ export function Transfer({ data: d }: any) {
         <>
           <label className="row">
             <input type="checkbox" checked={include} onChange={(ev) => inc(ev.target.checked)} />
-            包含网站登录状态、书签及浏览器数据
+            {tr('包含网站登录状态、书签及浏览器数据')}
           </label>
           <p className="note">
-            导出浏览器数据前请停止选中的容器。环境包可能包含订阅地址和账号凭据，请妥善保存。已解压扩展的源文件需另行保留，导入后重新加载。
+            {tr(
+              '导出浏览器数据前请停止选中的容器。环境包可能包含订阅地址和账号凭据，请妥善保存。已解压扩展的源文件需另行保留，导入后重新加载。',
+            )}
           </p>
         </>
       )}

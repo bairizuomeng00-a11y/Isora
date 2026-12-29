@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n';
 import { request } from 'node:http';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -44,9 +45,9 @@ export async function control(
   signal?: AbortSignal,
   timeout = 3500,
 ) {
-  if (!instance.active()) throw Error('代理已停止');
+  if (!instance.active()) throw Error(tr('代理已停止'));
   return new Promise<any>((resolve, reject) => {
-    const failure = () => reject(Error('无法验证本地 Mihomo 状态'));
+    const failure = () => reject(Error(tr('无法验证本地 Mihomo 状态')));
     const req = request(
       {
         host: '127.0.0.1',
@@ -74,7 +75,7 @@ export async function control(
         res.setEncoding('utf8');
         res.on('data', (part) => {
           value += part;
-          if (value.length > 512 * 1024) req.destroy(Error('代理响应过长'));
+          if (value.length > 512 * 1024) req.destroy(Error(tr('代理响应过长')));
         });
         res.on('error', failure);
         res.on('end', () => {
@@ -103,7 +104,7 @@ async function verify(instance: RouteWatch, name: string, waiting = false) {
     config.rules[0].type !== 'Match' ||
     config.rules[0].proxy !== (waiting ? 'REJECT' : SELECTED_GROUP)
   )
-    throw Error('无法确认所选节点的网卡和路由，请检查 Mihomo 版本');
+    throw Error(tr('无法确认所选节点的网卡和路由，请检查 Mihomo 版本'));
 }
 
 // Rebuild each change from the original single-node snapshot, never from
@@ -112,9 +113,9 @@ async function verify(instance: RouteWatch, name: string, waiting = false) {
 export function switchedConfig(original: string, name: string | undefined): string {
   const cfg = load(original) as any;
   if (cfg.proxies?.length !== 1 || !physicalName(cfg.proxies[0]['interface-name']))
-    throw Error('节点配置异常');
+    throw Error(tr('节点配置异常'));
   if (name !== undefined) {
-    if (!physicalName(name)) throw Error('网卡无效');
+    if (!physicalName(name)) throw Error(tr('网卡无效'));
     cfg.proxies[0]['interface-name'] = name;
   } else cfg.rules = ['MATCH,REJECT'];
   return dump(cfg);
@@ -122,7 +123,7 @@ export function switchedConfig(original: string, name: string | undefined): stri
 
 export async function startRouteWatch(instance: RouteWatch) {
   await verify(instance, instance.initial);
-  if (!instance.active()) throw Error('代理已停止');
+  if (!instance.active()) throw Error(tr('代理已停止'));
   let applied: string | undefined = instance.initial;
   let wanted = applied as string | undefined;
   let changing = false;
@@ -144,8 +145,10 @@ export async function startRouteWatch(instance: RouteWatch) {
             desired,
             desired
               ? undefined
-              : (instance.mode === 'auto' ? '物理网卡已断开' : '网卡 ' + instance.mode + ' 已断开') +
-                  '，代理已暂停，网络恢复后自动连接',
+              : tr(
+                  '{0}，代理已暂停，网络恢复后自动连接',
+                  instance.mode === 'auto' ? tr('物理网卡已断开') : tr('网卡 {0} 已断开', instance.mode),
+                ),
           );
       }
     } catch {

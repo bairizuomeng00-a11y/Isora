@@ -1,3 +1,4 @@
+import { tr, uiLocale } from '../shared/i18n';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   LoaderCircle,
@@ -17,12 +18,19 @@ export const cmd = (name: string, data?: any) => api.command(name, data);
 export const C = createContext<any>(null);
 export const useApp = () => useContext(C);
 export const cover = (i: any) => './assets/cover' + ((Number(i) || 0) % 6) + '.jpg';
-export const names = ['蓝调湖畔', '落日群峰', '松石谷', '暮色紫', '晴海', '沙丘'];
+export const names = () => [
+  tr('蓝调湖畔'),
+  tr('落日群峰'),
+  tr('松石谷'),
+  tr('暮色紫'),
+  tr('晴海'),
+  tr('沙丘'),
+];
 export const error = (e: any) =>
   String(e?.message || e)
     .replace(/^Error invoking remote method '[^']+':\s*/, '')
     .replace(/^Error: /, '')
-    .replace(/https?:\/\/[^\s]+/g, '[地址已隐藏]');
+    .replace(/https?:\/\/[^\s]+/g, tr('[地址已隐藏]'));
 export const platform = (env: any) =>
   env.fingerprint?.platform === 'MacIntel'
     ? 'macOS'
@@ -35,7 +43,7 @@ export const platform = (env: any) =>
           : 'Linux';
 export function networkSummary(a: any, env: any) {
   const r = a.live[env.id];
-  const base = r?.networkLabel || netLabel(env, a.nodes);
+  const base = r?.proxyMode === '' ? tr('系统网络') : r?.networkLabel || netLabel(env, a.nodes);
   const source = a.sourceNames.get(r ? r.proxySourceId : env.proxySourceId);
   const label =
     source && a.sources.length > 1 && (r?.proxyMode ?? env.proxyMode) === 'mihomo'
@@ -45,9 +53,10 @@ export function networkSummary(a: any, env: any) {
 }
 function netLabel(env: any, nodes: any[]) {
   if (!env) return '';
-  if (env.proxyMode === 'mihomo') return nodes.find((n) => n.id === env.proxyNodeId)?.name || '需重选节点';
-  if (env.proxyMode === 'simple') return env.proxySimple?.replace(/^\w+:\/\//, '') || '代理未设置';
-  return '系统网络';
+  if (env.proxyMode === 'mihomo')
+    return nodes.find((n) => n.id === env.proxyNodeId)?.name || tr('需重选节点');
+  if (env.proxyMode === 'simple') return env.proxySimple?.replace(/^\w+:\/\//, '') || tr('代理未设置');
+  return tr('系统网络');
 }
 export const host = (v: string) => {
   try {
@@ -58,13 +67,13 @@ export const host = (v: string) => {
 };
 export const time = (v: any) =>
   v
-    ? new Date(v).toLocaleString('zh-CN', {
+    ? new Date(v).toLocaleString(uiLocale(), {
         month: 'numeric',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
       })
-    : '未更新';
+    : tr('未更新');
 /** Keep the part that disambiguates batch-created containers visible at narrow widths. */
 export function ContainerName({ name = '', fill = false }: { name?: string; fill?: boolean }) {
   const suffix = typeof name === 'string' ? name.match(/-\d{3}$/)?.[0] : undefined;
@@ -160,7 +169,7 @@ export function Switch({ value, set, label, disabled = false }: any) {
     </button>
   );
 }
-export function SearchBox({ value, set, hint = '搜索', keys = '', id, autoFocus = false }: any) {
+export function SearchBox({ value, set, hint = tr('搜索'), keys = '', id, autoFocus = false }: any) {
   return (
     <div className="searchbox">
       <Search size={15} />
@@ -179,7 +188,7 @@ export function SearchBox({ value, set, hint = '搜索', keys = '', id, autoFocu
         }}
       />
       {value ? (
-        <Icon icon={X} title="清空" size={13} onClick={() => set('')} />
+        <Icon icon={X} title={tr('清空')} size={13} onClick={() => set('')} />
       ) : keys ? (
         <kbd>{keys}</kbd>
       ) : null}
@@ -281,7 +290,7 @@ export function Dialog({
             <h2>{title}</h2>
             {sub && <p>{sub}</p>}
           </div>
-          <Icon icon={X} title="关闭" onClick={dismiss} disabled={busy} />
+          <Icon icon={X} title={tr('关闭')} onClick={dismiss} disabled={busy} />
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
@@ -300,7 +309,7 @@ export function Confirm({ data: d }: any) {
       footer={
         <>
           <Button onClick={a.close} disabled={busy}>
-            取消
+            {tr('取消')}
           </Button>
           <Button
             className={d.danger ? 'danger' : 'primary'}
@@ -316,7 +325,7 @@ export function Confirm({ data: d }: any) {
               }
             }}
           >
-            {d.label || '确定'}
+            {d.label || tr('确定')}
           </Button>
         </>
       }
@@ -336,9 +345,9 @@ export function Theme({ small = false }: any) {
       value={a.config.theme || 'system'}
       set={(theme: string) => a.saveConfig({ theme })}
       items={[
-        ['light', '浅色', Sun],
-        ['system', '跟随系统', Monitor],
-        ['dark', '深色', Moon],
+        ['light', tr('浅色'), Sun],
+        ['system', tr('跟随系统'), Monitor],
+        ['dark', tr('深色'), Moon],
       ]}
     />
   );
@@ -435,23 +444,23 @@ export function Popover({ pos, children, width = 200, close }: any) {
 }
 export function KeyHelp() {
   const keys = [
-    ['在总览和容器之间切换', '⌥ S'],
-    ['新建容器', '⌘ N'],
-    ['搜索容器或聚焦地址栏', '⌘ K'],
-    ['地址栏', '⌘ L'],
-    ['新建标签页', '⌘ T'],
-    ['关闭当前标签页', '⌘ W'],
-    ['恢复刚关闭的标签页', '⇧ ⌘ T'],
-    ['切换标签页', '⌃ Tab'],
-    ['显示或隐藏侧栏', '⌘ B'],
-    ['页内查找', '⌘ F'],
-    ['添加或取消书签', '⌘ D'],
-    ['访问记录', '⌘ Y'],
-    ['下载记录', '⌘ J'],
-    ['设置', '⌘ ,'],
+    [tr('在总览和容器之间切换'), '⌥ S'],
+    [tr('新建容器'), '⌘ N'],
+    [tr('搜索容器或聚焦地址栏'), '⌘ K'],
+    [tr('地址栏'), '⌘ L'],
+    [tr('新建标签页'), '⌘ T'],
+    [tr('关闭当前标签页'), '⌘ W'],
+    [tr('恢复刚关闭的标签页'), '⇧ ⌘ T'],
+    [tr('切换标签页'), '⌃ Tab'],
+    [tr('显示或隐藏侧栏'), '⌘ B'],
+    [tr('页内查找'), '⌘ F'],
+    [tr('添加或取消书签'), '⌘ D'],
+    [tr('访问记录'), '⌘ Y'],
+    [tr('下载记录'), '⌘ J'],
+    [tr('设置'), '⌘ ,'],
   ];
   return (
-    <Dialog title="键盘快捷键" width={470}>
+    <Dialog title={tr('键盘快捷键')} width={470}>
       <div className="keys">
         {keys.map(([name, key]) => (
           <div className="row" key={name}>

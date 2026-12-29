@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -30,7 +31,7 @@ export function safeRelative(name: string) {
     /[\0-\x1f\\:]/.test(name) ||
     parts.some((s) => !s || s === '.' || s === '..' || s.toLowerCase().endsWith('.asar'))
   )
-    throw Error('扩展包含不安全的文件路径');
+    throw Error(tr('扩展包含不安全的文件路径'));
   return parts;
 }
 
@@ -42,7 +43,7 @@ function ignored(name: string) {
 
 function checkSize(size: number) {
   if (!Number.isSafeInteger(size) || size < 0 || size > maxFile)
-    throw Error('扩展内单个文件不能超过 32 MB');
+    throw Error(tr('扩展内单个文件不能超过 32 MB'));
 }
 
 export function directoryDigest(records: Map<string, string>) {
@@ -60,16 +61,16 @@ export async function stagePackage(source: string, staging: string) {
   let total = 0,
     entries = 0;
   function count() {
-    if (++entries > maxEntries) throw Error('扩展文件数量超过限制');
+    if (++entries > maxEntries) throw Error(tr('扩展文件数量超过限制'));
   }
   function reserve(relative: string, size: number) {
     safeRelative(relative);
     const normalized = relative.normalize('NFC').toLowerCase();
-    if (names.has(normalized)) throw Error('扩展包含同名文件');
+    if (names.has(normalized)) throw Error(tr('扩展包含同名文件'));
     names.add(normalized);
     checkSize(size);
     total += size;
-    if (total > maxTotal) throw Error('扩展解压后不能超过 128 MB');
+    if (total > maxTotal) throw Error(tr('扩展解压后不能超过 128 MB'));
   }
   async function write(relative: string, bytes: Buffer) {
     const file = path.join(staging, relative);
@@ -90,31 +91,31 @@ export async function stagePackage(source: string, staging: string) {
         const handle = await fs.promises.open(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
         try {
           const info = await handle.stat();
-          if (!info.isFile()) throw Error('扩展只能包含普通文件');
+          if (!info.isFile()) throw Error(tr('扩展只能包含普通文件'));
           reserve(name, info.size);
           const body = await handle.readFile();
-          if (body.length !== info.size) throw Error('文件正在更新，请稍后重试');
+          if (body.length !== info.size) throw Error(tr('文件正在更新，请稍后重试'));
           await write(name, body);
         } finally {
           await handle.close();
         }
-      } else throw Error('扩展目录不能包含符号链接或特殊文件');
+      } else throw Error(tr('扩展目录不能包含符号链接或特殊文件'));
     }
   }
   if (stat.isDirectory()) {
     if (!(await fs.promises.lstat(path.join(source, 'manifest.json')).catch(() => undefined))?.isFile())
-      throw Error('请选择直接包含 manifest.json 的扩展文件夹');
+      throw Error(tr('请选择直接包含 manifest.json 的扩展文件夹'));
     const rel = path.relative(await fs.promises.realpath(source), await fs.promises.realpath(staging));
-    if (!rel.startsWith('..' + path.sep) && rel !== '..') throw Error('不能从扩展库上级目录导入');
+    if (!rel.startsWith('..' + path.sep) && rel !== '..') throw Error(tr('不能从扩展库上级目录导入'));
     await copyFolder('');
   } else if (stat.isFile() && path.extname(source).toLowerCase() === '.zip') {
-    if (stat.size > maxTotal) throw Error('ZIP 文件不能超过 128 MB');
+    if (stat.size > maxTotal) throw Error(tr('ZIP 文件不能超过 128 MB'));
     const zip = await openPromise(source, {
       autoClose: false,
       strictFileNames: true,
       validateEntrySizes: true,
     }).catch(() => {
-      throw Error('无法打开 ZIP，请检查文件是否完整');
+      throw Error(tr('无法打开 ZIP，请检查文件是否完整'));
     });
     try {
       for await (const entry of zip.eachEntry()) {
@@ -124,34 +125,35 @@ export async function stagePackage(source: string, staging: string) {
         safeRelative(name);
         const type = (entry.externalFileAttributes >>> 16) & 0o170000;
         if (entry.isEncrypted() || (type && type !== (dir ? 0o040000 : 0o100000)))
-          throw Error('不支持加密文件、符号链接或特殊文件');
+          throw Error(tr('不支持加密文件、符号链接或特殊文件'));
         if (dir || ignored(name)) continue;
         reserve(name, entry.uncompressedSize);
         const chunks: Buffer[] = [];
         let length = 0;
         for await (const buf of await zip.openReadStreamPromise(entry)) {
           length += buf.length;
-          if (length > entry.uncompressedSize) throw Error('ZIP 解压长度异常');
+          if (length > entry.uncompressedSize) throw Error(tr('ZIP 解压长度异常'));
           chunks.push(buf);
         }
         const bytes = Buffer.concat(chunks);
         if (length !== entry.uncompressedSize || crc32(bytes) !== entry.crc32)
-          throw Error('ZIP 文件校验失败');
+          throw Error(tr('ZIP 文件校验失败'));
         await write(name, bytes);
       }
     } finally {
       zip.close();
     }
-  } else throw Error('请选择 ZIP 或已解压的扩展文件夹');
+  } else throw Error(tr('请选择 ZIP 或已解压的扩展文件夹'));
 
   // Accept the manifest at the root or in one unambiguous wrapper folder.
   let prefix = '';
   if (!records.has('manifest.json')) {
     const options = [...records.keys()].filter((n) => n.endsWith('/manifest.json'));
-    if (options.length !== 1) throw Error('请选择只包含一个扩展的 ZIP，或选择含 manifest.json 的文件夹');
+    if (options.length !== 1)
+      throw Error(tr('请选择只包含一个扩展的 ZIP，或选择含 manifest.json 的文件夹'));
     prefix = options[0].slice(0, -'manifest.json'.length);
     if ([...records.keys()].some((n) => !n.startsWith(prefix)))
-      throw Error('ZIP 内包含其他文件，请单独选择扩展文件夹');
+      throw Error(tr('ZIP 内包含其他文件，请单独选择扩展文件夹'));
   }
   const files = new Map([...records].map(([n, d]) => [n.slice(prefix.length), d]));
   return {

@@ -1,3 +1,4 @@
+import { tr, appTitle, setUiLocale, uiLocale, type UiLocale } from '../shared/i18n';
 import brand from '../shared/brand.json';
 import { useEffect, useLayoutEffect, useState, useRef, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -22,10 +23,22 @@ import './workspaces.css';
 import './dashboard.css';
 import './subscriptions.css';
 import './regions.css';
+import './english.css';
 
 type ContainerAction = '开启中' | '进入中' | '关闭中';
 
+function showLanguage(locale: UiLocale) {
+  setUiLocale(locale);
+  document.documentElement.lang = locale;
+  document.title = appTitle();
+}
+
 function App() {
+  const [locale, setLocale] = useState(uiLocale);
+  function applyLanguage(next: UiLocale) {
+    showLanguage(next);
+    setLocale(next);
+  }
   const [allEnvs, E] = useState<any[]>([]),
     [index, setIndex] = useState(defaultWorkspace),
     [coreUpdate, setCheck] = useState<UpdateState>(),
@@ -87,7 +100,7 @@ function App() {
     sub(null);
     U(null);
   }
-  const confirm = (title: string, message: string, fn: Function, label = '确定', danger = false) =>
+  const confirm = (title: string, message: string, fn: Function, label = tr('确定'), danger = false) =>
     show('confirm', { title, message, do: fn, label, danger });
   async function refresh(action?: WorkspaceAction) {
     const id = ++requests.current;
@@ -118,19 +131,28 @@ function App() {
     });
   const saveConfig = async (data: any, msg?: string) =>
     guard(async () => {
-      const next = { ...conf.current, ...data };
+      const previous = conf.current;
+      const next = { ...previous, ...data };
       conf.current = next;
       F(next);
       if (data.theme) await cmd('theme', data.theme);
       if (data.previews === false) P({});
-      await api.settingsSave(next);
+      try {
+        await api.settingsSave(next);
+      } catch (error) {
+        if (conf.current === next) {
+          conf.current = previous;
+          F(previous);
+        }
+        throw error;
+      }
       if (msg) toast(msg);
     });
   const saveRules = async (key: string, list: any[]) => {
     const c = await api.rulesSave({ ...conf.current, [key]: list });
     F(c);
     conf.current = c;
-    toast('规则已保存');
+    toast(tr('规则已保存'));
   };
   const patch = async (e: any, data: any) =>
     guard(async () => {
@@ -138,7 +160,12 @@ function App() {
       await refresh();
     });
   // Serialize operations per container, without blocking controls on other cards.
-  async function runAction(id: string, label: ContainerAction, action: () => Promise<void>, quiet = false) {
+  async function runAction(
+    id: string,
+    label: ContainerAction,
+    action: () => Promise<void>,
+    quiet = false,
+  ) {
     if (actions.current.has(id)) return false;
     actions.current.set(id, label);
     B(new Map(actions.current));
@@ -155,7 +182,7 @@ function App() {
   }
   const launch = (e: any, mode: 'enter' | 'background' | 'external', quiet = false) => {
     if (!e || live[e.id]?.external) {
-      if (e && !quiet) toast('此容器正在外部 Chrome 运行');
+      if (e && !quiet) toast(tr('此容器正在外部 Chrome 运行'));
       return Promise.resolve(false);
     }
     const background = mode === 'background';
@@ -170,7 +197,7 @@ function App() {
         const r = await api.envLaunch(e.id, mode === 'external', background);
         R((v: any) => ({ ...v, [e.id]: r }));
         if (background && !quiet && !latest.current.active)
-          toast('已在后台开启「' + e.name + '」，点封面进入');
+          toast(tr('已在后台开启「{0}」，点封面进入', e.name));
         if (mode === 'enter') {
           // The main process reports the active container after taking its preview.
           close();
@@ -188,24 +215,26 @@ function App() {
       // The status event removes just this container and its preview. A global
       // refresh here could overwrite a concurrent launch on another card.
       await api.envClose(e.id);
-      toast('已关闭「' + e.name + '」，容器数据已保留');
+      toast(tr('已关闭「{0}」，容器数据已保留', e.name));
     });
   const restart = async (e: any) =>
     guard(async () => {
       await api.envRestartProxy(e.id);
-      toast('代理已重启');
+      toast(tr('代理已重启'));
     });
   const remove = (targets: any[], cb?: Function) =>
     confirm(
-      targets.length === 1 ? '删除「' + targets[0].name + '」？' : '删除 ' + targets.length + ' 个容器？',
-      '将同时删除这些容器的登录、标签、书签和扩展数据。此操作无法撤销。',
+      targets.length === 1
+        ? tr('删除「{0}」？', targets[0].name)
+        : tr('删除 {0} 个容器？', targets.length),
+      tr('将同时删除这些容器的登录、标签、书签和扩展数据。此操作无法撤销。'),
       async () => {
         for (const e of targets) await api.envDelete(e.id);
         await refresh();
         cb?.();
-        toast('已删除 ' + targets.length + ' 个容器');
+        toast(tr('已删除 {0} 个容器', targets.length));
       },
-      '永久删除',
+      tr('永久删除'),
       true,
     );
   async function overview() {
@@ -267,7 +296,9 @@ function App() {
     }
     if (k === 'resume') {
       const e =
-        envs.find((v) => v.id === last) || envs.find((v) => live[v.id] && !live[v.id].external) || envs[0];
+        envs.find((v) => v.id === last) ||
+        envs.find((v) => live[v.id] && !live[v.id].external) ||
+        envs[0];
       if (e) enter(e);
       else show('editor');
       return;
@@ -343,7 +374,10 @@ function App() {
   }, [active, !!modal, !!inline, find, collapsed]);
   useEffect(() => {
     const unsubscribe = api.listen((kind: string, d: any) => {
-      if (kind === 'front') {
+      if (kind === 'uiLocale') {
+        applyLanguage(d);
+        T(null);
+      } else if (kind === 'front') {
         A(d);
         if (d) {
           remember(d);
@@ -404,6 +438,7 @@ function App() {
     window.addEventListener('unhandledrejection', errors);
     (async () => {
       const [c, i] = await Promise.all([api.settingsGet(), cmd('init'), refresh(), readCore()]);
+      applyLanguage(i.uiLocale);
       F(c);
       conf.current = c;
       I(i);
@@ -419,6 +454,7 @@ function App() {
     };
   }, []);
   const a = {
+    locale,
     recent: last,
     allEnvs,
     envs,
@@ -432,7 +468,7 @@ function App() {
     hasUpdate: newer(coreUpdate?.version, core?.version),
     nodes,
     sources,
-    sourceNames: useMemo(() => sourceLabels(sources), [sources]),
+    sourceNames: useMemo(() => sourceLabels(sources), [sources, locale]),
     live,
     core,
     config,
@@ -486,7 +522,7 @@ function App() {
       {!loaded ? (
         <div className="splash">
           <img width={48} src="./assets/mark.png" />
-          <span>{brand.name}</span>
+          <span>{brand.english}</span>
         </div>
       ) : active ? (
         <Browser />
@@ -525,7 +561,7 @@ function App() {
           {k === 'rule' && <RuleEditor data={modal} />}
           {k === 'keys' && <KeyHelp />}
           {k === 'about' && (
-            <Dialog title="关于" width={630}>
+            <Dialog title={tr('关于')} width={630}>
               <About />
             </Dialog>
           )}
@@ -543,7 +579,7 @@ function App() {
         >
           {message.err ? <AlertTriangle size={17} /> : <CheckCircle2 size={17} />}
           <span>{message.msg}</span>
-          <Icon title="关闭提示" icon={X} size={14} onClick={() => T(null)} />
+          <Icon title={tr('关闭提示')} icon={X} size={14} onClick={() => T(null)} />
         </div>
       )}
     </C.Provider>

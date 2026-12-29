@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -34,10 +35,12 @@ export function NodeRoute(props: Props) {
   const active = connected?.proxyInterface === mode && connected.boundInterface;
   const label =
     mode === 'auto'
-      ? '自动' + (active ? ' · ' + active : '选择物理网卡')
+      ? active
+        ? tr('自动{0}', ' · ' + active)
+        : tr('自动选择物理网卡')
       : mode
-        ? '固定 · ' + mode
-        : '跟随系统';
+        ? tr('固定 · {0}', mode)
+        : tr('跟随系统');
   const close = () => {
     setOpen(false);
     trigger.current?.focus({ preventScroll: true });
@@ -56,7 +59,7 @@ export function NodeRoute(props: Props) {
         onClick={() => setOpen(true)}
       >
         <Network size={15} />
-        <span>节点连接</span>
+        <span>{tr('节点连接')}</span>
         <span className="route-mode">{label}</span>
         <ChevronUp size={13} />
       </button>
@@ -113,7 +116,7 @@ function NodeRouteDialog({ mode, runtime, nodeId, change, close }: Props & { clo
     setResult('');
     try {
       const delay = await cmd('probeActiveNode', { id: runtime!.envId, nodeId });
-      setResult(delay >= 0 ? delay + ' ms' : '连接失败');
+      setResult(delay >= 0 ? delay + ' ms' : tr('连接失败'));
     } catch (e) {
       setResult(error(e));
     } finally {
@@ -145,7 +148,7 @@ function NodeRouteDialog({ mode, runtime, nodeId, change, close }: Props & { clo
           </span>
           {key === 'auto' && (
             <span className="route-auto-device">
-              {pending ? '读取中…' : current ? current.label + ' · ' + current.name : '暂无网络'}
+              {pending ? tr('读取中…') : current ? current.label + ' · ' + current.name : tr('暂无网络')}
             </span>
           )}
           <span className="route-check">
@@ -170,8 +173,8 @@ function NodeRouteDialog({ mode, runtime, nodeId, change, close }: Props & { clo
       <Dialog
         width={510}
         className="route-dialog"
-        title="节点连接"
-        sub="只调整此容器如何连接所选的代理服务器"
+        title={tr('节点连接')}
+        sub={tr('只调整此容器如何连接所选的代理服务器')}
         close={close}
         footer={
           <>
@@ -181,17 +184,17 @@ function NodeRouteDialog({ mode, runtime, nodeId, change, close }: Props & { clo
                 className="route-test"
                 data-action="testRoute"
                 disabled={measuring || !!(activeMode && !active)}
-                title="通过当前运行的节点访问 www.gstatic.com，测试 HTTPS 连接"
+                title={tr('通过当前运行的节点访问 www.gstatic.com，测试 HTTPS 连接')}
                 onClick={test}
               >
                 {measuring ? <RotateCw className="spin" size={14} /> : <Activity size={15} />}
-                {measuring ? '检测中…' : '检测当前节点'}
+                {measuring ? tr('检测中…') : tr('检测当前节点')}
               </button>
             )}
             <small className="route-result fill cut" role="status" title={result}>
               {result}
             </small>
-            <Button onClick={close}>取消</Button>
+            <Button onClick={close}>{tr('取消')}</Button>
             <Button
               className="primary"
               data-action="useRoute"
@@ -201,33 +204,35 @@ function NodeRouteDialog({ mode, runtime, nodeId, change, close }: Props & { clo
                 close();
               }}
             >
-              确认选择
+              {tr('确认选择')}
             </Button>
           </>
         }
       >
         <div className="route-options">
-          {option('', 'system', Network, '跟随系统', '沿用订阅和系统路由，可能经过 Clash TUN。')}
+          {option('', 'system', Network, tr('跟随系统'), tr('沿用订阅和系统路由，可能经过 Clash TUN。'))}
           {option(
             'auto',
             'auto',
             Shuffle,
-            '自动选择物理网卡',
-            '新建容器默认使用，随有线网络和 Wi-Fi 切换。',
+            tr('自动选择物理网卡'),
+            tr('新建容器默认使用，随有线网络和 Wi-Fi 切换。'),
           )}
           {option(
             select,
             'fixed',
             items.find((x) => x.name === select)?.label === 'Wi-Fi' ? Wifi : EthernetPort,
-            '固定网卡',
-            '网卡断开时暂停代理，恢复后自动重连。',
+            tr('固定网卡'),
+            tr('网卡断开时暂停代理，恢复后自动重连。'),
             <Select
-              aria-label="固定网卡"
+              aria-label={tr('固定网卡')}
               value={select}
               disabled={!items.length || pending}
               items={[
-                ...(!select ? [['', '暂无可用网卡']] : []),
-                ...(missing ? [{ value: select, label: select + ' · 已断开', disabled: true }] : []),
+                ...(!select ? [['', tr('暂无可用网卡')]] : []),
+                ...(missing
+                  ? [{ value: select, label: tr('{0} · 已断开', select), disabled: true }]
+                  : []),
                 ...items.map((x) => [x.name, x.label + ' · ' + x.name]),
               ]}
               set={(v: string) => {
@@ -241,16 +246,19 @@ function NodeRouteDialog({ mode, runtime, nodeId, change, close }: Props & { clo
           <Cable size={14} />
           <span className="fill cut">
             {failed
-              ? '读取网卡失败，请重试'
+              ? tr('读取网卡失败，请重试')
               : !pending && !current
-                ? '未找到可用的物理网卡'
+                ? tr('未找到可用的物理网卡')
                 : runtime
-                  ? (active
-                      ? '当前连接 · ' + active
-                      : activeMode
-                        ? '当前网卡不可用'
-                        : '当前连接 · 跟随系统') + '，保存更改后生效'
-                  : '保存容器后生效'}
+                  ? tr(
+                      '{0}，保存更改后生效',
+                      active
+                        ? tr('当前连接 · {0}', active)
+                        : activeMode
+                          ? tr('当前网卡不可用')
+                          : tr('当前连接 · 跟随系统'),
+                    )
+                  : tr('保存容器后生效')}
           </span>
           <button
             className="route-scan"
@@ -259,12 +267,12 @@ function NodeRouteDialog({ mode, runtime, nodeId, change, close }: Props & { clo
             onClick={() => readAgain((n) => n + 1)}
           >
             <RotateCw size={12} className={pending ? 'spin' : ''} />
-            刷新网卡
+            {tr('刷新网卡')}
           </button>
         </div>
         <div className="route-notice">
           <Info size={15} />
-          <span>使用物理网卡时，节点服务商能看到本机公网 IP。网页仍通过所选代理访问。</span>
+          <span>{tr('使用物理网卡时，节点服务商能看到本机公网 IP。网页仍通过所选代理访问。')}</span>
         </div>
       </Dialog>
     </div>,

@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n';
 import { execFile } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import type { Environment, NodeInterfaces } from '../../types';
@@ -8,7 +9,7 @@ export { physicalName };
 export function interfaceMode(value: unknown): string | undefined {
   if (value == null || value === '') return undefined;
   if (value === 'auto' || physicalName(value)) return value;
-  throw Error('节点连接设置无效，请重新选择网卡');
+  throw Error(tr('节点连接设置无效，请重新选择网卡'));
 }
 
 export function savedInterface(data: Partial<Environment>, previous?: Environment) {
@@ -73,7 +74,7 @@ function readMac(executable: string, args: string[]) {
         encoding: 'utf8',
         env: { PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LANG: 'C' },
       },
-      (err, output) => (err ? reject(Error('读取 Mac 网络状态失败')) : resolve(output)),
+      (err, output) => (err ? reject(Error(tr('读取 Mac 网络状态失败'))) : resolve(output)),
     );
   });
 }
@@ -100,8 +101,10 @@ export async function resolveInterface(mode?: string) {
   const active = chooseInterface(mode, await currentRoutes());
   if (!active)
     throw Error(
-      (mode === 'auto' ? '没有可用的物理网卡' : '网卡 ' + mode + ' 不可用') +
-        '，请检查网络或在「网络代理 → 节点连接」中切换。容器未启动。',
+      tr(
+        '{0}，请检查网络或在「网络代理 → 节点连接」中切换。容器未启动。',
+        mode === 'auto' ? tr('没有可用的物理网卡') : tr('网卡 {0} 不可用', mode),
+      ),
     );
   return active;
 }
@@ -121,7 +124,7 @@ export async function interfaceOptions(): Promise<NodeInterfaces> {
   return {
     devices: routes.map((name) => ({
       name,
-      label: wifi.has(name) ? 'Wi-Fi' : wired.has(name) ? '以太网' : '物理网卡',
+      label: wifi.has(name) ? 'Wi-Fi' : wired.has(name) ? tr('以太网') : tr('物理网卡'),
     })),
   };
 }

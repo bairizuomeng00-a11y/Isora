@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n';
 // 读取 .isora 包：只读清单 / 解出 Profile 数据，全程按不可信输入处理
 
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ export const MAX_MANIFEST_BYTES = 10 * 1024 * 1024;
 export const MAX_EXTRACT_BYTES = 10 * 1024 ** 3;
 export const MAX_EXTRACT_ENTRIES = 500_000;
 
-const INVALID_BUNDLE = '文件不是有效的屿间容器包';
+const invalidBundle = () => tr('文件不是有效的屿间容器包');
 
 function normalizeEntryPath(p: string): string {
   return p.replace(/^(\.\/)+/, '');
@@ -26,7 +27,8 @@ export function readBundleManifest(filePath: string): Promise<BundleManifest> {
       if (settled) return;
       settled = true;
       input.destroy();
-      if (err) reject(err); else resolve(value as BundleManifest);
+      if (err) reject(err);
+      else resolve(value as BundleManifest);
     };
 
     parser.on('entry', (entry: tar.ReadEntry) => {
@@ -35,7 +37,7 @@ export function readBundleManifest(filePath: string): Promise<BundleManifest> {
         return;
       }
       if ((entry.size ?? 0) > MAX_MANIFEST_BYTES) {
-        finish(new Error(`${INVALID_BUNDLE}（清单过大）`));
+        finish(new Error(tr('{0}（清单过大）', invalidBundle())));
         return;
       }
       const chunks: Buffer[] = [];
@@ -45,14 +47,18 @@ export function readBundleManifest(filePath: string): Promise<BundleManifest> {
         try {
           raw = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
         } catch {
-          finish(new Error(`${INVALID_BUNDLE}（清单不是合法 JSON）`));
+          finish(new Error(tr('{0}（清单不是合法 JSON）', invalidBundle())));
           return;
         }
-        try { finish(null, validateManifest(raw)); } catch (e) { finish(e as Error); }
+        try {
+          finish(null, validateManifest(raw));
+        } catch (e) {
+          finish(e as Error);
+        }
       });
     });
-    parser.on('end', () => finish(new Error(`${INVALID_BUNDLE}（缺少 ${MANIFEST_FILE}）`)));
-    parser.on('error', (e: Error) => finish(new Error(`${INVALID_BUNDLE}：${e.message}`)));
+    parser.on('end', () => finish(new Error(tr('{0}（缺少 {1}）', invalidBundle(), MANIFEST_FILE))));
+    parser.on('error', (e: Error) => finish(new Error(`${invalidBundle()}：${e.message}`)));
     input.on('error', (e: Error) => finish(e));
     input.pipe(parser);
   });
@@ -83,8 +89,11 @@ export function extractProfiles(
     const finish = (err: Error | null): void => {
       if (settled) return;
       settled = true;
-      if (rejected > 0) console.warn(`[EnvBundle] 跳过 ${rejected} 个不安全或不相关的包内条目`);
-      if (err) { input.destroy(); reject(err); } else resolve();
+      if (rejected > 0) console.warn(tr('[EnvBundle] 跳过 {0} 个不安全或不相关的包内条目', rejected));
+      if (err) {
+        input.destroy();
+        reject(err);
+      } else resolve();
     };
 
     const extractor = tar.x({
@@ -100,7 +109,7 @@ export function extractProfiles(
         entries += 1;
         bytes += entry.size ?? 0;
         if (bytes > MAX_EXTRACT_BYTES || entries > MAX_EXTRACT_ENTRIES) {
-          finish(new Error('导入文件解压后体积或文件数超出上限，已中止'));
+          finish(new Error(tr('导入文件解压后体积或文件数超出上限，已中止')));
           return false;
         }
         return true;
@@ -116,7 +125,7 @@ export function extractProfiles(
       }
     });
     input.on('error', (e: Error) => finish(e));
-    extractor.on('error', (e: Error) => finish(new Error(`解压失败：${e.message}`)));
+    extractor.on('error', (e: Error) => finish(new Error(tr('解压失败：{0}', e.message))));
     extractor.on('close', () => finish(null));
     input.pipe(extractor);
   });

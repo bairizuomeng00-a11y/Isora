@@ -1,11 +1,24 @@
+import { tr } from '../../shared/i18n';
 // 导入 .isora 包：预览 → 解出 Profile → 写入代理源 → 写入环境，任一步失败整体回滚
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import type { Environment, ProxySource, ProxyNode, ImportEnvResult, ImportPreviewItem, ImportItemOverride } from '../../types';
+import type {
+  Environment,
+  ProxySource,
+  ProxyNode,
+  ImportEnvResult,
+  ImportPreviewItem,
+  ImportItemOverride,
+} from '../../types';
 import { PROFILE_ROOT, profileDataPath, type BundleItem, type BundleManifest } from './manifest';
-import { planProxyImports, applyProxyResult, buildProxiesYaml, type ProxyImportResult } from './proxy-remap';
+import {
+  planProxyImports,
+  applyProxyResult,
+  buildProxiesYaml,
+  type ProxyImportResult,
+} from './proxy-remap';
 import { extractProfiles } from './bundle-reader';
 import { overrideName } from './import-overrides';
 import type { BundleDirs } from './exporter';
@@ -42,17 +55,34 @@ export function maskProxyCredentials(url: string): string {
 
 function describeProxy(item: BundleItem, result: ProxyImportResult): string {
   switch (result.action) {
-    case 'simple': return maskProxyCredentials(item.env.proxySimple || '?');
-    case 'reuse': return `复用本机：${result.sourceName} - ${result.nodeName}`;
-    case 'create': return `新建代理源：${result.sourceName} - ${result.nodeName}`;
-    case 'missing': return `代理节点缺失${result.sourceName ? `（${result.sourceName}）` : ''}，导入后需重新选择`;
-    default: return '—';
+    case 'simple':
+      return maskProxyCredentials(item.env.proxySimple || '?');
+    case 'reuse':
+      return tr('复用本机：{0} - {1}', result.sourceName, result.nodeName);
+    case 'create':
+      return tr('新建代理源：{0} - {1}', result.sourceName, result.nodeName);
+    case 'missing':
+      return tr(
+        '代理节点缺失{0}，导入后需重新选择',
+        result.sourceName ? `（${result.sourceName}）` : '',
+      );
+    default:
+      return '—';
   }
 }
 
-export function buildPreviewItems(manifest: BundleManifest, deps: Pick<ImportDeps, 'listSources' | 'listNodes'>): ImportPreviewItem[] {
+export function buildPreviewItems(
+  manifest: BundleManifest,
+  deps: Pick<ImportDeps, 'listSources' | 'listNodes'>,
+): ImportPreviewItem[] {
   let seq = 0;
-  const plan = planProxyImports(manifest.items, deps.listSources(), deps.listNodes(), () => `preview-${++seq}`, '');
+  const plan = planProxyImports(
+    manifest.items,
+    deps.listSources(),
+    deps.listNodes(),
+    () => `preview-${++seq}`,
+    '',
+  );
   return manifest.items.map((item, i) => ({
     name: item.env.name,
     proxyMode: item.env.proxyMode,
@@ -62,11 +92,17 @@ export function buildPreviewItems(manifest: BundleManifest, deps: Pick<ImportDep
   }));
 }
 
-function moveProfile(stagingDir: string, oldId: string, userDataDir: string, newId: string, created: CreatedRecord): void {
+function moveProfile(
+  stagingDir: string,
+  oldId: string,
+  userDataDir: string,
+  newId: string,
+  created: CreatedRecord,
+): void {
   const src = path.join(stagingDir, profileDataPath(oldId));
   if (!fs.existsSync(src)) return;
   const dest = path.join(userDataDir, profileDataPath(newId));
-  if (fs.existsSync(dest)) throw new Error(`目标 Profile 目录已存在：${dest}`);
+  if (fs.existsSync(dest)) throw new Error(tr('目标 Profile 目录已存在：{0}', dest));
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   created.profileDirs.push(path.join(userDataDir, PROFILE_ROOT, newId));
   fs.renameSync(src, dest);
@@ -74,11 +110,17 @@ function moveProfile(stagingDir: string, oldId: string, userDataDir: string, new
 
 function rollback(created: CreatedRecord, deps: ImportDeps): void {
   const attempt = (label: string, fn: () => void): void => {
-    try { fn(); } catch (e) { console.error(`[EnvBundle] 回滚${label}失败:`, e); }
+    try {
+      fn();
+    } catch (e) {
+      console.error(tr('[EnvBundle] 回滚{0}失败:', label), e);
+    }
   };
-  created.envIds.forEach(id => attempt(`环境 ${id}`, () => deps.deleteEnv(id)));
-  created.sourceIds.forEach(id => attempt(`代理源 ${id}`, () => deps.deleteSource(id)));
-  created.profileDirs.forEach(dir => attempt(`目录 ${dir}`, () => fs.rmSync(dir, { recursive: true, force: true })));
+  created.envIds.forEach((id) => attempt(tr('环境 {0}', id), () => deps.deleteEnv(id)));
+  created.sourceIds.forEach((id) => attempt(tr('代理源 {0}', id), () => deps.deleteSource(id)));
+  created.profileDirs.forEach((dir) =>
+    attempt(tr('目录 {0}', dir), () => fs.rmSync(dir, { recursive: true, force: true })),
+  );
 }
 
 export async function applyBundle(
@@ -90,14 +132,18 @@ export async function applyBundle(
 ): Promise<ImportEnvResult> {
   const now = Date.now();
   const plan = planProxyImports(
-    manifest.items, deps.listSources(), deps.listNodes(), () => deps.newId(), new Date(now).toISOString(),
-    overrides.map(o => o.proxy),
+    manifest.items,
+    deps.listSources(),
+    deps.listNodes(),
+    () => deps.newId(),
+    new Date(now).toISOString(),
+    overrides.map((o) => o.proxy),
   );
   const stagingDir = path.join(dirs.tmpDir, `import-${crypto.randomUUID()}`);
   const created: CreatedRecord = { envIds: [], sourceIds: [], profileDirs: [] };
 
   try {
-    const profileEnvIds = manifest.items.filter(it => it.hasProfile).map(it => it.env.id);
+    const profileEnvIds = manifest.items.filter((it) => it.hasProfile).map((it) => it.env.id);
     if (profileEnvIds.length > 0) {
       fs.mkdirSync(stagingDir, { recursive: true });
       await extractProfiles(filePath, profileEnvIds, stagingDir, onProgress);

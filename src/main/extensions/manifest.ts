@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n';
 import path from 'node:path';
 import fs from 'node:fs';
 import { hash, safeRelative } from './package';
@@ -19,15 +20,15 @@ export type LibraryEntry = ExtensionEntry & { defaultEnabled: boolean; manifestH
 export function extensionID(key: unknown, folder: string) {
   let input: Buffer | string = folder;
   if (key !== undefined) {
-    if (typeof key !== 'string') throw Error('扩展公钥格式不支持');
+    if (typeof key !== 'string') throw Error(tr('扩展公钥格式不支持'));
     const encoded = key.replace(
       /-----BEGIN (?:RSA )?PUBLIC KEY-----|-----END (?:RSA )?PUBLIC KEY-----|\s/g,
       '',
     );
-    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw Error('扩展公钥格式不支持');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw Error(tr('扩展公钥格式不支持'));
     input = Buffer.from(encoded, 'base64');
     if (input.length === 0 || input.toString('base64').replace(/=+$/, '') !== encoded.replace(/=+$/, ''))
-      throw Error('扩展公钥无效');
+      throw Error(tr('扩展公钥无效'));
   }
   return hash(input)
     .slice(0, 32)
@@ -38,10 +39,10 @@ function readSmallFile(folder: string, source: string, max: number) {
   let file = folder;
   for (const segment of safeRelative(source)) {
     file = path.join(file, segment);
-    if (fs.lstatSync(file).isSymbolicLink()) throw Error('不支持符号链接');
+    if (fs.lstatSync(file).isSymbolicLink()) throw Error(tr('不支持符号链接'));
   }
   const info = fs.statSync(file);
-  if (!info.isFile() || info.size > max) throw Error('无效的扩展资源');
+  if (!info.isFile() || info.size > max) throw Error(tr('无效的扩展资源'));
   return fs.readFileSync(file);
 }
 function iconData(folder: string, icons: unknown) {
@@ -71,18 +72,19 @@ function localPage(value: unknown) {
     value.length > 2048 ||
     /^(?:[a-z][a-z0-9+.-]*:|\/\/)|[\\\0-\x1f]/i.test(value)
   )
-    throw Error('扩展页面必须为本地文件');
+    throw Error(tr('扩展页面必须为本地文件'));
   return value;
 }
 
 export function readManifest(folder: string, destination = folder, withIcon = false) {
-  if (!path.isAbsolute(folder) || !fs.lstatSync(folder).isDirectory()) throw Error('找不到扩展文件夹');
+  if (!path.isAbsolute(folder) || !fs.lstatSync(folder).isDirectory())
+    throw Error(tr('找不到扩展文件夹'));
   const bytes = readSmallFile(folder, 'manifest.json', 1024 * 1024);
   let m: any;
   try {
     m = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
   } catch {
-    throw Error('manifest.json 格式无效');
+    throw Error(tr('manifest.json 格式无效'));
   }
   if (
     ![2, 3].includes(m?.manifest_version) ||
@@ -92,7 +94,7 @@ export function readManifest(folder: string, destination = folder, withIcon = fa
     typeof m.version !== 'string' ||
     !/^\d+(?:\.\d+){0,3}$/.test(m.version)
   )
-    throw Error('请选择包含有效 Chrome 扩展清单的文件夹或 ZIP');
+    throw Error(tr('请选择包含有效 Chrome 扩展清单的文件夹或 ZIP'));
   const clean = (text: string) => text.replace(/[\0-\x1f\u202a-\u202e\u2066-\u2069]/g, ' ').trim();
   const entry: LibraryEntry = {
     id: extensionID(m.key, destination),
@@ -115,13 +117,17 @@ export function readManifest(folder: string, destination = folder, withIcon = fa
         : []),
     ]),
   );
-  return { entry, permissions, icon: withIcon ? iconData(folder, m.icons || m.action?.default_icon) : '' };
+  return {
+    entry,
+    permissions,
+    icon: withIcon ? iconData(folder, m.icons || m.action?.default_icon) : '',
+  };
 }
 
 export function checkManifest(row: LibraryEntry | InstalledExtension, withIcon = false) {
   const result = readManifest(row.folder, row.folder, withIcon);
   if (result.entry.id !== row.id || result.entry.manifestHash !== row.manifestHash)
-    throw Error('扩展清单已变更，请核对权限并重新导入');
+    throw Error(tr('扩展清单已变更，请核对权限并重新导入'));
   return result;
 }
 

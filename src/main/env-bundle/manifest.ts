@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n';
 import compatibility from '../../shared/compatibility.json';
 // 环境导入/导出包（.isora）的清单格式与校验
 // 清单来自外部文件，属于不可信输入：只保留已知字段，逐项校验类型与长度
@@ -41,43 +42,58 @@ export interface BundleManifest {
 type Obj = Record<string, unknown>;
 
 function fail(where: string, msg: string): never {
-  throw new Error(`导入文件格式无效：${where} ${msg}`);
+  throw new Error(tr('导入文件格式无效：{0} {1}', where, msg));
 }
 
 function asObject(v: unknown, where: string): Obj {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) fail(where, '应为对象');
+  if (!v || typeof v !== 'object' || Array.isArray(v)) fail(where, tr('应为对象'));
   return v as Obj;
 }
 
 function str(o: Obj, key: string, where: string, max = MAX_SHORT_STR, fallback?: string): string {
   const v = o[key];
   if (v === undefined && fallback !== undefined) return fallback;
-  if (typeof v !== 'string') fail(`${where}.${key}`, '应为字符串');
-  if (v.length > max) fail(`${where}.${key}`, `长度超过 ${max}`);
+  if (typeof v !== 'string') fail(`${where}.${key}`, tr('应为字符串'));
+  if (v.length > max) fail(`${where}.${key}`, tr('长度超过 {0}', max));
   return v;
 }
 
 function num(o: Obj, key: string, where: string): number {
   const v = o[key];
-  if (typeof v !== 'number' || !Number.isFinite(v)) fail(`${where}.${key}`, '应为数字');
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(`${where}.${key}`, tr('应为数字'));
   return v;
 }
 
 function safeId(o: Obj, key: string, where: string): string {
   const v = str(o, key, where);
-  if (!SAFE_ID_RE.test(v)) fail(`${where}.${key}`, '包含非法字符');
+  if (!SAFE_ID_RE.test(v)) fail(`${where}.${key}`, tr('包含非法字符'));
   return v;
 }
 
 const FP_STRING_KEYS = [
-  'timezone', 'language', 'platform', 'architecture',
-  'networkEffectiveType', 'gpuVendor', 'gpuRenderer',
+  'timezone',
+  'language',
+  'platform',
+  'architecture',
+  'networkEffectiveType',
+  'gpuVendor',
+  'gpuRenderer',
 ] as const;
 
 const FP_NUMBER_KEYS = [
-  'latitude', 'longitude', 'canvasSeed', 'webglSeed', 'hardwareConcurrency',
-  'screenWidth', 'screenHeight', 'colorDepth', 'deviceMemory', 'screenRefreshRate',
-  'maxTouchPoints', 'devicePixelRatio', 'batteryLevel',
+  'latitude',
+  'longitude',
+  'canvasSeed',
+  'webglSeed',
+  'hardwareConcurrency',
+  'screenWidth',
+  'screenHeight',
+  'colorDepth',
+  'deviceMemory',
+  'screenRefreshRate',
+  'maxTouchPoints',
+  'devicePixelRatio',
+  'batteryLevel',
 ] as const;
 
 /** 旧版本创建的环境可能缺少部分指纹字段，缺失时跳过，存在时必须类型正确 */
@@ -91,7 +107,7 @@ function parseFingerprint(raw: unknown, where: string): FingerprintConfig {
     if (o[key] !== undefined) fp[key] = num(o, key, where);
   }
   if (o['batteryCharging'] !== undefined) {
-    if (typeof o['batteryCharging'] !== 'boolean') fail(`${where}.batteryCharging`, '应为布尔值');
+    if (typeof o['batteryCharging'] !== 'boolean') fail(`${where}.batteryCharging`, tr('应为布尔值'));
     fp['batteryCharging'] = o['batteryCharging'];
   }
   return fp as unknown as FingerprintConfig;
@@ -99,7 +115,7 @@ function parseFingerprint(raw: unknown, where: string): FingerprintConfig {
 
 function parseProxyMode(o: Obj, where: string): Environment['proxyMode'] {
   const v = str(o, 'proxyMode', where, MAX_SHORT_STR, '');
-  if (v !== '' && v !== 'simple' && v !== 'mihomo') fail(`${where}.proxyMode`, '取值无效');
+  if (v !== '' && v !== 'simple' && v !== 'mihomo') fail(`${where}.proxyMode`, tr('取值无效'));
   return v;
 }
 
@@ -108,8 +124,8 @@ function parseEnv(raw: unknown, where: string): Environment {
   return {
     id: safeId(o, 'id', where),
     name: str(o, 'name', where),
-    ...(typeof o.pinned === 'boolean' ? {pinned:o.pinned} : {}),
-    ...(typeof o.cover === 'number' ? {cover: Math.max(0, Math.min(5, Math.floor(o.cover)))} : {}),
+    ...(typeof o.pinned === 'boolean' ? { pinned: o.pinned } : {}),
+    ...(typeof o.cover === 'number' ? { cover: Math.max(0, Math.min(5, Math.floor(o.cover))) } : {}),
     createdAt: str(o, 'createdAt', where, MAX_SHORT_STR, ''),
     userAgent: str(o, 'userAgent', where, MAX_LONG_STR, ''),
     fingerprint: parseFingerprint(o['fingerprint'], `${where}.fingerprint`),
@@ -125,7 +141,7 @@ function parseEnv(raw: unknown, where: string): Environment {
 function parseSource(raw: unknown, where: string): ProxySource {
   const o = asObject(raw, where);
   const type = str(o, 'type', where);
-  if (type !== 'subscription' && type !== 'file') fail(`${where}.type`, '取值无效');
+  if (type !== 'subscription' && type !== 'file') fail(`${where}.type`, tr('取值无效'));
   return {
     id: str(o, 'id', where),
     name: str(o, 'name', where),
@@ -155,28 +171,33 @@ function parseProxy(raw: unknown, where: string): BundleProxy | undefined {
   const o = asObject(raw, where);
   const source = parseSource(o['source'], `${where}.source`);
   const nodesRaw = o['nodes'];
-  if (!Array.isArray(nodesRaw)) fail(`${where}.nodes`, '应为数组');
-  if (nodesRaw.length > MAX_NODES_PER_SOURCE) fail(`${where}.nodes`, `数量超过 ${MAX_NODES_PER_SOURCE}`);
+  if (!Array.isArray(nodesRaw)) fail(`${where}.nodes`, tr('应为数组'));
+  if (nodesRaw.length > MAX_NODES_PER_SOURCE)
+    fail(`${where}.nodes`, tr('数量超过 {0}', MAX_NODES_PER_SOURCE));
   const nodes = nodesRaw.map((n, i) => parseNode(n, `${where}.nodes[${i}]`));
   return { source: { ...source, nodeCount: nodes.length }, nodes };
 }
 
 export function validateManifest(raw: unknown): BundleManifest {
   const o = asObject(raw, 'manifest');
-  if (o['format'] !== BUNDLE_FORMAT && !compatibility.containerFormats.some((name: string) => name === o['format']))
-    fail('manifest.format', '不是屿间容器包');
+  if (
+    o['format'] !== BUNDLE_FORMAT &&
+    !compatibility.containerFormats.some((name: string) => name === o['format'])
+  )
+    fail('manifest.format', tr('不是屿间容器包'));
   const version = num(o, 'version', 'manifest');
-  if (version > BUNDLE_VERSION) fail('manifest.version', `版本 ${version} 高于当前支持的 ${BUNDLE_VERSION}，请升级应用`);
-  if (typeof o['includesProfile'] !== 'boolean') fail('manifest.includesProfile', '应为布尔值');
+  if (version > BUNDLE_VERSION)
+    fail('manifest.version', tr('版本 {0} 高于当前支持的 {1}，请升级应用', version, BUNDLE_VERSION));
+  if (typeof o['includesProfile'] !== 'boolean') fail('manifest.includesProfile', tr('应为布尔值'));
   const itemsRaw = o['items'];
-  if (!Array.isArray(itemsRaw) || itemsRaw.length === 0) fail('manifest.items', '应为非空数组');
-  if (itemsRaw.length > MAX_BUNDLE_ITEMS) fail('manifest.items', `数量超过 ${MAX_BUNDLE_ITEMS}`);
+  if (!Array.isArray(itemsRaw) || itemsRaw.length === 0) fail('manifest.items', tr('应为非空数组'));
+  if (itemsRaw.length > MAX_BUNDLE_ITEMS) fail('manifest.items', tr('数量超过 {0}', MAX_BUNDLE_ITEMS));
 
   const items = itemsRaw.map((it, i) => {
     const where = `items[${i}]`;
     const item = asObject(it, where);
     const hasProfile = item['hasProfile'] ?? false;
-    if (typeof hasProfile !== 'boolean') fail(`${where}.hasProfile`, '应为布尔值');
+    if (typeof hasProfile !== 'boolean') fail(`${where}.hasProfile`, tr('应为布尔值'));
     return {
       env: parseEnv(item['env'], `${where}.env`),
       proxy: parseProxy(item['proxy'], `${where}.proxy`),
@@ -184,8 +205,8 @@ export function validateManifest(raw: unknown): BundleManifest {
     };
   });
 
-  const ids = new Set(items.map(it => it.env.id));
-  if (ids.size !== items.length) fail('manifest.items', '存在重复的环境 ID');
+  const ids = new Set(items.map((it) => it.env.id));
+  if (ids.size !== items.length) fail('manifest.items', tr('存在重复的环境 ID'));
 
   return {
     format: BUNDLE_FORMAT,

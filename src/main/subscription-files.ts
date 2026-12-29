@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import * as yaml from 'js-yaml';
 
 export const maxImports = 256;
@@ -25,7 +26,8 @@ export function asSubscriptionUrl(value: unknown) {
 }
 
 function link(url: unknown, name: unknown, line: number): Link {
-  const label = typeof name === 'string' && !/https?:|[=?&]/i.test(name) ? name.trim().slice(0, 100) : '';
+  const label =
+    typeof name === 'string' && !/https?:|[=?&]/i.test(name) ? name.trim().slice(0, 100) : '';
   return { url: asSubscriptionUrl(url), label, line };
 }
 
@@ -41,7 +43,7 @@ export function parseLinkLines(content: string): Link[] {
       /^(?:(?!https?:\/\/)(.{1,100}?)(?:\s*[,，\t|]\s*|\s+))?(https?:\/\/[^\s]+)(?:\s+#.*)?$/i,
     );
     result.push(link(parts?.[2], parts?.[1], i + 1));
-    if (result.length > maxImports) throw Error('一次最多导入 ' + maxImports + ' 个订阅');
+    if (result.length > maxImports) throw Error(tr('一次最多导入 {0} 个订阅', maxImports));
   }
   return result;
 }
@@ -60,7 +62,7 @@ export function inspectDocument(text: string, ext: string): Document {
   try {
     doc = yaml.load(text);
   } catch {
-    throw Error('无法解析 YAML 或 JSON');
+    throw Error(tr('无法解析 YAML 或 JSON'));
   }
   const local = isObject(doc) && Array.isArray(doc.proxies) && doc.proxies.length > 0;
   let rows: unknown = doc;
@@ -76,8 +78,8 @@ export function inspectDocument(text: string, ext: string): Document {
     }
   }
   if (local && (!Array.isArray(rows) || !rows.length)) return { kind: 'file' };
-  if (!Array.isArray(rows)) throw Error('需要订阅链接列表或含 proxies 的 YAML');
-  if (rows.length > maxImports) throw Error('一次最多导入 ' + maxImports + ' 个订阅');
+  if (!Array.isArray(rows)) throw Error(tr('需要订阅链接列表或含 proxies 的 YAML'));
+  if (rows.length > maxImports) throw Error(tr('一次最多导入 {0} 个订阅', maxImports));
   return {
     kind: local ? 'file' : 'links',
     entries: rows.map((entry, i) =>

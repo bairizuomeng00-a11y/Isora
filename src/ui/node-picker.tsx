@@ -1,3 +1,4 @@
+import { isEnglish, listSeparator, tr, uiLocale } from '../shared/i18n';
 import compatibility from '../shared/compatibility.json';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, Network, Pin, Search, Square, X } from 'lucide-react';
@@ -14,7 +15,7 @@ import type { ProxyNode, ProxySource, SubscriptionPreview } from '../types';
 import { flagTextOnly } from './region-flag';
 import { placeKeywords, type Library } from '../shared/regions';
 
-export const probeHint = '自动选择物理网卡连接被测节点，节点服务商可见本机公网 IP';
+export const probeHint = () => tr('自动选择物理网卡连接被测节点，节点服务商可见本机公网 IP');
 
 const filterKey = compatibility.nodeFilter;
 function readFilter(): NodeFilter {
@@ -63,7 +64,7 @@ export function useNodeList(initialSource = '', hints?: Library) {
     if (pinned) localStorage.removeItem(filterKey);
     else localStorage.setItem(filterKey, JSON.stringify(filter));
     remember(!pinned);
-    a.toast(pinned ? '已取消固定筛选' : '已固定筛选，选择容器节点时也会应用');
+    a.toast(pinned ? tr('已取消固定筛选') : tr('已固定筛选，选择容器节点时也会应用'));
   };
   return { labels, list, total, scope, pick, filter, edit, pin, pinned, clear, order, sort };
 }
@@ -72,11 +73,14 @@ type NodeList = ReturnType<typeof useNodeList>;
 export function SourceSelect({ view }: { view: NodeList }) {
   return (
     <Select
-      aria-label="订阅源"
+      aria-label={tr('订阅源')}
       data-action="source"
       value={view.scope}
       set={view.pick}
-      items={[['', '全部订阅'], ...Array.from(view.labels, ([key, value]) => [key, flagTextOnly(value)])]}
+      items={[
+        ['', tr('全部订阅')],
+        ...Array.from(view.labels, ([key, value]) => [key, flagTextOnly(value)]),
+      ]}
     />
   );
 }
@@ -100,26 +104,26 @@ export function NodeToolbar({
       <div className="searchbox node-search">
         <Select
           value={filter.field}
-          aria-label="筛选字段"
+          aria-label={tr('筛选字段')}
           items={[
-            ['name', '名称'],
-            ['city', '推荐城市'],
-            ['any', '所有字段'],
+            ['name', tr('名称')],
+            ['city', isEnglish() ? 'City' : tr('推荐城市')],
+            ['any', tr('所有字段')],
           ]}
           set={(field: NodeField) => edit({ ...filter, field })}
         />
         <Search size={14} />
         <input
-          aria-label="节点关键词"
+          aria-label={tr('节点关键词')}
           value={query}
           maxLength={240}
-          title="多个关键词用逗号隔开，匹配其中任意一个"
+          title={tr('多个关键词用逗号隔开，匹配其中任意一个')}
           placeholder={
             filter.field === 'name'
-              ? '输入关键词，如美国'
+              ? tr('输入关键词，如美国')
               : filter.field === 'city'
-                ? '搜索城市、地区或时区'
-                : '搜索名称、城市、协议或地址'
+                ? tr('搜索城市、地区或时区')
+                : tr('搜索名称、城市、协议或地址')
           }
           onChange={(e) => edit({ ...filter, query: e.target.value })}
           onKeyDown={(e) => {
@@ -129,13 +133,13 @@ export function NodeToolbar({
             }
           }}
         />
-        {query && <Icon icon={X} size={13} title="清空筛选" onClick={clear} />}
+        {query && <Icon icon={X} size={13} title={tr('清空筛选')} onClick={clear} />}
         <Icon
           icon={Pin}
           size={14}
           disabled={!hasQuery}
           active={pinned}
-          title={pinned ? '取消固定筛选' : '固定筛选，下次自动应用'}
+          title={pinned ? tr('取消固定筛选') : tr('固定筛选，下次自动应用')}
           aria-pressed={pinned}
           data-action="pinFilter"
           onClick={pin}
@@ -143,30 +147,30 @@ export function NodeToolbar({
       </div>
       <span className="filter-count" aria-live="polite">
         {hasQuery ? list.length + ' / ' + total : total}
-        {!compact && ' 个节点'}
+        {!compact && (isEnglish() && total === 1 ? ' node' : tr(' 个节点'))}
       </span>
       <div className="fill" />
       {!compact && (
-        <span className="node-measure-link" title={probeHint}>
+        <span className="node-measure-link" title={probeHint()}>
           <Network size={14} />
-          {progress?.device ? '物理网卡 · ' + progress.device : '物理网卡'}
+          {progress?.device ? tr('物理网卡 · {0}', progress.device) : tr('物理网卡')}
         </span>
       )}
       <Select
-        aria-label="节点排序"
+        aria-label={tr('节点排序')}
         data-action="order"
         value={order}
         set={sort}
         items={[
-          ['delay', '延迟优先'],
-          ['name', '按名称'],
-          ['default', '原始排序'],
+          ['delay', tr('延迟优先')],
+          ['name', tr('按名称')],
+          ['default', tr('原始排序')],
         ]}
       />
       {progress ? (
         <Button
           icon={Square}
-          title="停止测速"
+          title={tr('停止测速')}
           data-action="cancelMeasure"
           onClick={() => a.guard(() => api.proxyCancelMeasure())}
         >
@@ -177,10 +181,10 @@ export function NodeToolbar({
           icon={Activity}
           disabled={disabled || !list.length}
           data-action="measure"
-          title={probeHint}
+          title={probeHint()}
           onClick={() => a.measure(list)}
         >
-          {compact ? '测速' : hasQuery ? '筛选测速' : '全部测速'}
+          {compact ? tr('测速') : hasQuery ? tr('筛选测速') : tr('全部测速')}
         </Button>
       )}
     </div>
@@ -192,15 +196,19 @@ export function NodeDelay({ node }: { node: ProxyNode }) {
   const pending = a.measuring?.ids.has(node.id);
   const device = pending ? a.measuring?.device : state.device;
   const when =
-    !pending && device && node.delayCheckedAt ? new Date(node.delayCheckedAt).toLocaleString('zh-CN') : '';
-  const hint = [device && '物理网卡 ' + device, when, !pending && state.hint].filter(Boolean).join(' · ');
+    !pending && device && node.delayCheckedAt
+      ? new Date(node.delayCheckedAt).toLocaleString(uiLocale())
+      : '';
+  const hint = [device && tr('物理网卡 {0}', device), when, !pending && state.hint]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <small
       data-interface={device}
       title={hint || undefined}
       className={'node-time ' + (pending ? 'muted' : state.style)}
     >
-      {pending ? '测速中' : state.label}
+      {pending ? tr('测速中') : state.label}
     </small>
   );
 }
@@ -229,13 +237,16 @@ export function useMeasurements(
     try {
       const result = await window.api.proxyMeasure(ids);
       await refresh();
-      if (result.cancelled) toast('已停止测速，保留原结果');
+      if (result.cancelled) toast(tr('已停止测速，保留原结果'));
       else if (result.failed.length)
-        toast('部分订阅测速失败 · ' + result.failed.slice(0, 3).join('、') + '，请检查节点配置', true);
-      else {
-        const skipped = result.skipped ? ' · 跳过 ' + result.skipped : '';
         toast(
-          '物理网卡 ' + result.device + ' · ' + result.reachable + ' / ' + result.total + ' 通过' + skipped,
+          tr('部分订阅测速失败 · {0}，请检查节点配置', result.failed.slice(0, 3).join(listSeparator())),
+          true,
+        );
+      else {
+        const skipped = result.skipped ? tr(' · 跳过 {0}', result.skipped) : '';
+        toast(
+          tr('物理网卡 {0} · {1} / {2} 通过{3}', result.device, result.reachable, result.total, skipped),
           result.reachable === 0,
         );
       }
@@ -263,10 +274,10 @@ export function useSubscriptionFiles(done: ImportDone) {
       const [entry] = plan.entries;
       if (plan.entries.length === 1 && entry.type === 'file' && !entry.skip) {
         const result = await window.api.proxyImportSelection(plan.token, [entry.index]);
-        if (!result.sources.length) throw Error(result.failed[0]?.reason || '未找到节点');
+        if (!result.sources.length) throw Error(result.failed[0]?.reason || tr('未找到节点'));
         await a.refresh();
         done(result.sources);
-        a.toast('已导入 ' + result.sources[0].nodeCount + ' 个节点');
+        a.toast(tr('已导入 {0} 个节点', result.sources[0].nodeCount));
       } else a.inlineSub(done, plan);
     } catch (e) {
       a.fail(e);

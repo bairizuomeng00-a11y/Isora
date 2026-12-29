@@ -63,6 +63,7 @@ async function until(f, msg, tries = 85) {
   }
   throw Error('timeout: ' + msg);
 }
+let initialNames;
 async function check(round) {
   const legacy = !!process.env.QA_LEGACY && !round;
   const baseline = legacy ? process.env.QA_LEGACY : undefined;
@@ -140,23 +141,70 @@ async function check(round) {
       core = await api('mihomoStatus');
     const es = await api('envList');
     assert.equal(meta.version, legacy ? '1.0.0' : releaseVersion);
+    const useLanguage = async (value) => {
+      await ready('#ui-language');
+      await run(
+        '(()=>{const sel=document.getElementById("ui-language");sel.value=' +
+          JSON.stringify(value) +
+          ';sel.dispatchEvent(new Event("change",{bubbles:true}))})()',
+      );
+      await until(
+        async () =>
+          (await cmd('init')).uiLocale === value &&
+          (await run('document.documentElement.lang')) === value,
+        'language change',
+      );
+      assert.equal((await api('settingsGet')).uiLanguage, value);
+      assert.equal(await run('document.title'), value === 'en' ? brand.english : brand.name);
+    };
+    if (!round)
+      initialNames =
+        !baseline && meta.uiLocale === 'en'
+          ? ['Personal', 'Work']
+          : legacy
+            ? ['个人空间', '工作空间']
+            : ['个人容器', '工作容器'];
     if (!baseline) {
-      assert.equal(await run('document.title'), brand.name);
+      assert.equal(await run('document.title'), meta.uiLocale === 'en' ? brand.english : brand.name);
+      if (round && !process.env.QA_LEGACY) {
+        assert.equal(meta.uiLocale, 'en');
+        assert.equal((await api('settingsGet')).uiLanguage, 'en');
+      }
       await click('[data-nav="settings"]');
       await ready('.settings-nav');
+      await useLanguage('en');
+      assert.equal(
+        await run('document.querySelector("[data-nav=settings]").innerText.trim()'),
+        'Settings',
+      );
+      await click('.settings-nav button:last-child');
+      await ready('.about-title h2');
+      assert.equal(await run("document.querySelector('.about-title h2').textContent"), brand.english);
+      assert.equal(
+        await run("document.querySelector('.about-title p').textContent"),
+        'Version ' + releaseVersion + ' · macOS on Apple silicon',
+      );
+      await click('.settings-nav button:first-child');
+      await useLanguage('zh-CN');
+      console.log('PASS packaged language switch and English About', round);
       await click('.settings-nav button:last-child');
       await ready('.about-title h2');
       const title = await run("document.querySelector('.about-title h2').textContent");
       assert.equal(title, brand.name + ' ' + brand.english);
       const line = await run("document.querySelector('.about-title p').textContent");
       assert.equal(line, '版本 ' + releaseVersion + '　·　macOS Apple Silicon');
-      assert.ok(await run("document.querySelector('.about-page').innerText.includes('MIT + NO CLAUDE')"));
+      assert.ok(
+        await run("document.querySelector('.about-page').innerText.includes('MIT + NO CLAUDE')"),
+      );
       assert.ok(await run("document.querySelector('.about-page').innerText.includes('二次开发')"));
       if (process.env.QA_ABOUT && !round) {
         await wait(400);
         const img = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
         fs.mkdirSync(path.join(project, '.test'), { recursive: true });
-        fs.writeFileSync(path.join(project, '.test', 'Isora-About.png'), Buffer.from(img.data, 'base64'));
+        fs.writeFileSync(
+          path.join(project, '.test', 'Isora-About.png'),
+          Buffer.from(img.data, 'base64'),
+        );
       }
       await click('[data-nav="spaces"]');
       await ready('.space-card');
@@ -174,7 +222,7 @@ async function check(round) {
       );
     assert.deepEqual(
       es.map((e) => e.name),
-      process.env.QA_LEGACY ? ['个人空间', '工作空间'] : ['个人容器', '工作容器'],
+      initialNames,
     );
     if (!legacy) {
       if (!process.env.QA_LEGACY) {
@@ -185,7 +233,10 @@ async function check(round) {
         await click('[data-nav=extensions]');
         await ready('[data-action=ext-import]');
         assert.ok(await run("document.body.innerText.includes('这个容器还没有扩展')"));
-        assert.equal(await run('document.querySelectorAll("[data-candidate],[data-installed]").length'), 0);
+        assert.equal(
+          await run('document.querySelectorAll("[data-candidate],[data-installed]").length'),
+          0,
+        );
         await click('[data-nav=spaces]');
         await ready('.space-card');
         console.log('PASS packaged empty extension library, no defaults, import accessible', round);
@@ -235,7 +286,10 @@ async function check(round) {
             );
           }
           await click('.container-editor .modal-head .icon');
-          await until(() => run('!document.querySelector(".container-editor")'), 'close container editor');
+          await until(
+            () => run('!document.querySelector(".container-editor")'),
+            'close container editor',
+          );
           console.log('PASS packaged editor fixed geometry, reduced motion and tab positions');
         } finally {
           await send('Emulation.setEmulatedMedia', { features: [] });
@@ -269,7 +323,9 @@ async function check(round) {
         );
         assert.ok(index.items[0].image === storedIcon);
         assert.equal(index.items[0].symbol, 'sparkles');
-        console.log('PASS packaged avatar retained after original file removal and complete process restart');
+        console.log(
+          'PASS packaged avatar retained after original file removal and complete process restart',
+        );
       }
       if (round) {
         const stats = await cmd('dashboard', { scope: 'current', days: 7 });
@@ -318,7 +374,9 @@ async function check(round) {
           assert.equal(results.skipped, 0);
           assert.equal(results.device, adapters[0].name);
           assert.equal(probes, 124);
-          console.log('PASS packaged verified 124 physical-interface probes via two local subscriptions');
+          console.log(
+            'PASS packaged verified 124 physical-interface probes via two local subscriptions',
+          );
           await api('envUpdate', es[0].id, {
             proxyMode: 'mihomo',
             proxySourceId: points[0].sourceId,
@@ -431,7 +489,9 @@ async function check(round) {
         assert.equal((await cmd('init')).active, '');
         assert.equal((await api('envStatusAll'))[id], undefined);
         assert.equal(
-          await run('document.querySelector(' + JSON.stringify(card + ' .container-state') + ').textContent'),
+          await run(
+            'document.querySelector(' + JSON.stringify(card + ' .container-state') + ').textContent',
+          ),
           '已关闭',
         );
         console.log('PASS packaged start in background, stop and show start control again', i);
@@ -447,7 +507,8 @@ async function check(round) {
       if (!round) {
         await cmd('navigate', { url: origin + (i ? '/' : '/set') });
         await until(
-          async () => (await cmd('init')).spaces.find((s) => s.id === id)?.tabs[0]?.title === 'Spaces QA',
+          async () =>
+            (await cmd('init')).spaces.find((s) => s.id === id)?.tabs[0]?.title === 'Spaces QA',
           'navigation',
         );
         if (!i) {
@@ -515,6 +576,12 @@ async function check(round) {
     }
     for (const e of es) await api('envClose', e.id);
     await wait(350);
+    if (!baseline && !round) {
+      await click('[data-nav="settings"]');
+      await ready('.settings-nav');
+      await click('.settings-nav button:first-child');
+      await useLanguage('en');
+    }
     await Promise.race([send('Browser.close').catch(() => {}), wait(500)]);
   } finally {
     socket?.close();

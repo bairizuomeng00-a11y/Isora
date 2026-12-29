@@ -8,11 +8,11 @@
 <p align="center">在一个窗口中切换多个账号，分别保留登录状态、标签页和网络设置。</p>
 
 <p align="center">
-  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.5.2/Isora-1.5.2-mac-arm64.zip"><strong>下载应用</strong></a> ·
+  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip"><strong>下载应用</strong></a> ·
   <a href="#安装">安装</a> ·
   <a href="GUIDE.md">使用指南</a> ·
   <a href="#构建">构建</a><br>
-  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.5.2">v1.5.2</a> · <a href="LICENSE">MITNC 1.0</a></sub>
+  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.6.0">v1.6.0</a> · <a href="LICENSE">MITNC 1.0</a></sub>
 </p>
 
 <picture>
@@ -48,7 +48,9 @@
   <img src="docs/images/browser-light.png" width="100%" alt="开发文档容器的起始页，左侧排列三个网页标签，新标签页显示 GitHub、MDN 和 Apple 书签">
 </picture>
 
-在「设置 → 通用」里可以切换浅色、深色或跟随系统，也可以开启「重新打开上次的标签页」。恢复标签时会重新加载网页，未提交的表单可能丢失，登录过期后仍需重新验证。
+**界面语言**　在「设置 → 通用 → 界面语言」选择「跟随系统」、简体中文或 English。默认跟随 macOS，首选语言为中文时使用简体中文，其他语言使用英文。切换后立即生效，重启后保留。切换界面语言会保留容器的网页语言、时区和已打开的标签页。
+
+在「设置 → 通用」里还可以选择浅色、深色或跟随系统，以及开启「重新打开上次的标签页」。恢复标签时会重新加载网页，未提交的表单可能丢失，登录过期后仍需重新验证。
 
 ## 从网站找到对应的容器
 
@@ -96,7 +98,7 @@
 
 ## 安装
 
-1. 在 Apple Silicon Mac 上下载 [Isora 1.5.2 安装包](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.5.2/Isora-1.5.2-mac-arm64.zip)，用 [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.5.2/SHA256SUMS.txt) 核对文件。当前构建采用本机临时签名，未经 Apple 公证。
+1. 在 Apple Silicon Mac 上下载 [Isora 1.6.0 安装包](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip)，用 [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/SHA256SUMS.txt) 核对文件。当前构建采用本机临时签名，未经 Apple 公证。
 2. 解压后将 `Isora.app` 放到 `~/Applications/`。中文环境中 Finder 显示「屿间」。
 3. 首次打开时，「默认空间」已有「个人容器」和「工作容器」。点卡片即可开始浏览，也可以按 <kbd>⌘ N</kbd> 新建容器。
 

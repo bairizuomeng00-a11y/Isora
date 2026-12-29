@@ -1,0 +1,136 @@
+/* Use the same leading edges and window geometry as the Chinese layout.
+   English labels need extra space along the reading axis. */
+html:lang(en) .sidebar > .workspace-switch {
+  padding-right: 7px;
+}
+html:lang(en) .workspace-switch > .muted {
+  margin-left: -4px;
+}
+html:lang(en) .menu-item[data-nav] {
+  gap: 8px;
+  padding-inline: 8px;
+  font-size: 12.5px;
+}
+html:lang(en) .extension-tools .segments {
+  width: 336px;
+  flex: none;
+}
+html:lang(en) .extension-tools .segments button {
+  gap: 5px;
+}
+html:lang(en) .site-tools .searchbox {
+  width: 226px;
+}
+html:lang(en) .site-grid {
+  grid-template-columns:
+    minmax(0, 1.55fr) minmax(0, 1.17fr) minmax(64px, 0.55fr)
+    minmax(40px, 0.44fr) minmax(74px, 0.6fr) minmax(128px, 1fr) 15px;
+}
+html:lang(en) .site-th button:nth-child(3) svg {
+  left: calc(50% + 18px);
+}
+html:lang(en) .charts {
+  grid-template-columns: minmax(0, 1.94fr) minmax(245px, 1fr);
+}
+html:lang(en) .region-settings-find .searchbox {
+  flex: 1 1 240px;
+  min-width: 238px;
+}
+html:lang(en) .region-settings-find > .fill {
+  flex-basis: 0;
+}
+html:lang(en) .setting-row .segments {
+  flex: none;
+}
+html:lang(en) .setting-row:has(#ui-language) > .select {
+  width: 162px;
+  flex: none;
+}
+html:lang(en) .heading h1 {
+  white-space: nowrap;
+}
+html:lang(en) .btn,
+html:lang(en) .menu-item,
+html:lang(en) .segments button {
+  white-space: nowrap;
+}
+html:lang(en) .node-toolbar > .select {
+  width: 126px;
+}
+html:lang(en) .node-search .select {
+  width: 94px;
+}
+html:lang(en) .node-search {
+  min-width: 0;
+}
+html:lang(en) .node-table th {
+  white-space: nowrap;
+}
+html:lang(en) .node-table th:nth-child(6) {
+  width: 92px;
+}
+html:lang(en) .node-table th:nth-child(2) {
+  width: max(123px, 16%);
+}
+html:lang(en) .route-choice .select {
+  width: 165px;
+}
+html:lang(en) .route-choice:has(select) button .fill {
+  padding-right: 165px;
+}
+html:lang(en) .source-usage {
+  white-space: nowrap;
+}
+html:lang(en) .sourcebar .select {
+  min-width: 162px;
+}
+html:lang(en) .site-tools .segments {
+  flex: none;
+}
+html:lang(en) .empty p {
+  text-wrap: pretty;
+}
+@media (max-width: 1190px) {
+  html:lang(en) .source-description {
+    display: flex;
+    flex-direction: column;
+    line-height: 17px;
+    flex: none;
+  }
+  html:lang(en) .source-description > span + span::before {
+    content: none;
+  }
+  html:lang(en) .node-measure-link {
+    display: none;
+  }
+  html:lang(en) .proxy-page .heading .actions {
+    gap: 7px;
+  }
+  html:lang(en) .proxy-page .heading .btn {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+}
+@media (max-width: 1080px) {
+  html:lang(en) .sidebar > .workspace-switch {
+    font-size: 14px;
+    letter-spacing: -0.25px;
+  }
+  html:lang(en) .proxy-page .heading .btn {
+    font-size: 12.5px;
+  }
+  html:lang(en) .proxy-page .heading [data-action='importFile'] svg {
+    display: none;
+  }
+  html:lang(en) .sourcebar {
+    gap: 8px;
+  }
+}
+@media (max-width: 991px) {
+  html:lang(en) .proxy-page .heading .core-button .core-version {
+    display: none;
+  }
+  html:lang(en) .proxy-page .heading .btn {
+    padding-inline: 9px;
+  }
+}

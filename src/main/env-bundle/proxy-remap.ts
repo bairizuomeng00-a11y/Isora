@@ -1,7 +1,14 @@
+import { tr } from '../../shared/i18n';
 // 导入时把包内的代理源/节点映射到本机：能复用则复用，否则新建并重新分配 ID
 
 import * as yaml from 'js-yaml';
-import type { Environment, ProxySource, ProxyNode, ProxyImportAction, ImportProxyChoice } from '../../types';
+import type {
+  Environment,
+  ProxySource,
+  ProxyNode,
+  ProxyImportAction,
+  ImportProxyChoice,
+} from '../../types';
 import type { BundleItem, BundleProxy } from './manifest';
 
 export interface ProxyImportResult {
@@ -44,21 +51,30 @@ function empty(action: ProxyImportAction, sourceName = '', nodeName = ''): Proxy
 function tryReuse(proxy: BundleProxy, nodeName: string, ctx: PlanContext): ProxyImportResult | null {
   const { source } = proxy;
   if (source.type !== 'subscription' || !source.url) return null;
-  const local = ctx.existingSources.find(s => s.type === 'subscription' && s.url === source.url);
+  const local = ctx.existingSources.find((s) => s.type === 'subscription' && s.url === source.url);
   if (!local) return null;
-  const localNode = ctx.existingNodes.find(n => n.sourceId === local.id && n.name === nodeName);
+  const localNode = ctx.existingNodes.find((n) => n.sourceId === local.id && n.name === nodeName);
   if (!localNode) return null;
-  return { action: 'reuse', sourceName: local.name, nodeName, proxySourceId: local.id, proxyNodeId: localNode.id };
+  return {
+    action: 'reuse',
+    sourceName: local.name,
+    nodeName,
+    proxySourceId: local.id,
+    proxyNodeId: localNode.id,
+  };
 }
 
-function createSource(proxy: BundleProxy, ctx: PlanContext): { source: ProxySource; nodeIdMap: Map<string, string> } {
+function createSource(
+  proxy: BundleProxy,
+  ctx: PlanContext,
+): { source: ProxySource; nodeIdMap: Map<string, string> } {
   const key = sourceKey(proxy.source);
   const cached = ctx.created.get(key);
   if (cached) return cached;
 
   const source: ProxySource = {
     id: ctx.genId(),
-    name: `${proxy.source.name} (导入)`,
+    name: tr('{0} (导入)', proxy.source.name),
     type: proxy.source.type,
     // 文件型源的路径属于导出方机器，本机无意义
     url: proxy.source.type === 'subscription' ? proxy.source.url : '',
@@ -67,10 +83,18 @@ function createSource(proxy: BundleProxy, ctx: PlanContext): { source: ProxySour
     createdAt: ctx.now,
   };
   const nodeIdMap = new Map<string, string>();
-  const nodes = proxy.nodes.map(n => {
+  const nodes = proxy.nodes.map((n) => {
     const id = ctx.genId();
     nodeIdMap.set(n.id, id);
-    return { id, sourceId: source.id, name: n.name, type: n.type, server: n.server, port: n.port, rawYaml: n.rawYaml };
+    return {
+      id,
+      sourceId: source.id,
+      name: n.name,
+      type: n.type,
+      server: n.server,
+      port: n.port,
+      rawYaml: n.rawYaml,
+    };
   });
   const entry = { source, nodeIdMap };
   ctx.created.set(key, entry);
@@ -80,13 +104,23 @@ function createSource(proxy: BundleProxy, ctx: PlanContext): { source: ProxySour
 
 /** 用户指定改用本机已有节点 */
 function planLocalNode(nodeId: string, ctx: PlanContext): ProxyImportResult {
-  const node = ctx.existingNodes.find(n => n.id === nodeId);
-  const source = node ? ctx.existingSources.find(s => s.id === node.sourceId) : undefined;
-  if (!node || !source) throw new Error('所选线路不存在，可能已被删除，请重新选择');
-  return { action: 'reuse', sourceName: source.name, nodeName: node.name, proxySourceId: source.id, proxyNodeId: node.id };
+  const node = ctx.existingNodes.find((n) => n.id === nodeId);
+  const source = node ? ctx.existingSources.find((s) => s.id === node.sourceId) : undefined;
+  if (!node || !source) throw new Error(tr('所选线路不存在，可能已被删除，请重新选择'));
+  return {
+    action: 'reuse',
+    sourceName: source.name,
+    nodeName: node.name,
+    proxySourceId: source.id,
+    proxyNodeId: node.id,
+  };
 }
 
-function planOne(item: BundleItem, ctx: PlanContext, choice: ImportProxyChoice | undefined): ProxyImportResult {
+function planOne(
+  item: BundleItem,
+  ctx: PlanContext,
+  choice: ImportProxyChoice | undefined,
+): ProxyImportResult {
   if (choice?.kind === 'none') return empty('none');
   if (choice?.kind === 'node') return planLocalNode(choice.nodeId, ctx);
 
@@ -94,7 +128,7 @@ function planOne(item: BundleItem, ctx: PlanContext, choice: ImportProxyChoice |
   if (env.proxyMode === 'simple') return empty('simple');
   if (env.proxyMode !== 'mihomo') return empty('none');
 
-  const refNode = proxy?.nodes.find(n => n.id === env.proxyNodeId);
+  const refNode = proxy?.nodes.find((n) => n.id === env.proxyNodeId);
   if (!proxy || !refNode) return empty('missing', proxy?.source.name ?? '');
 
   const reused = tryReuse(proxy, refNode.name, ctx);
@@ -119,7 +153,14 @@ export function planProxyImports(
   /** 与 items 一一对应的用户线路选择，缺省表示沿用包内配置 */
   choices: readonly ImportProxyChoice[] = [],
 ): ProxyImportPlan {
-  const ctx: PlanContext = { existingSources, existingNodes, genId, now, created: new Map(), newSources: [] };
+  const ctx: PlanContext = {
+    existingSources,
+    existingNodes,
+    genId,
+    now,
+    created: new Map(),
+    newSources: [],
+  };
   const results = items.map((item, i) => planOne(item, ctx, choices[i]));
   return { results, newSources: ctx.newSources };
 }
@@ -128,10 +169,13 @@ export function planProxyImports(
 export function applyProxyResult(env: Environment, result: ProxyImportResult): Environment {
   const ids = { proxySourceId: result.proxySourceId, proxyNodeId: result.proxyNodeId };
   switch (result.action) {
-    case 'none': return { ...env, ...ids, proxyMode: '', proxySimple: '' };
+    case 'none':
+      return { ...env, ...ids, proxyMode: '', proxySimple: '' };
     case 'reuse':
-    case 'create': return { ...env, ...ids, proxyMode: 'mihomo', proxySimple: '' };
-    default: return { ...env, ...ids };
+    case 'create':
+      return { ...env, ...ids, proxyMode: 'mihomo', proxySimple: '' };
+    default:
+      return { ...env, ...ids };
   }
 }
 
@@ -150,7 +194,9 @@ export function buildProxiesYaml(nodes: readonly ProxyNode[]): string {
           proxies.push(p as Record<string, unknown>);
         }
       }
-    } catch { /* 跳过损坏的节点 YAML */ }
+    } catch {
+      /* 跳过损坏的节点 YAML */
+    }
   }
   return yaml.dump({ proxies });
 }

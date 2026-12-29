@@ -1,19 +1,25 @@
+import { tr } from '../shared/i18n';
 import { app } from 'electron';
 import { existsSync } from 'node:fs';
 import { send, trustedHandle } from './trust';
 import { measureNodes, getMihomoPath } from './mihomo-manager';
 import { listNodes, listSources, saveNodes } from './store';
 import type { MeasurementResult, ProxyNode } from '../types';
-import { measurementLink, MeasurementError, recordProbe, type ProbeValue } from './proxy-guard/measurement';
+import {
+  measurementLink,
+  MeasurementError,
+  recordProbe,
+  type ProbeValue,
+} from './proxy-guard/measurement';
 
 let job: AbortController | undefined;
 async function measure(ids: string[]): Promise<MeasurementResult> {
-  if (job) throw Error('已有测速任务在运行');
-  if (!existsSync(getMihomoPath())) throw Error('请先安装 Mihomo 内核');
-  if (!Array.isArray(ids)) throw Error('请选择节点');
+  if (job) throw Error(tr('已有测速任务在运行'));
+  if (!existsSync(getMihomoPath())) throw Error(tr('请先安装 Mihomo 内核'));
+  if (!Array.isArray(ids)) throw Error(tr('请选择节点'));
   const requested = new Set(ids);
   const nodes = listNodes().filter((n) => requested.has(n.id));
-  if (!nodes.length) throw Error('请先选择可用的节点');
+  if (!nodes.length) throw Error(tr('请先选择可用的节点'));
   const grouped = new Map<string, ProxyNode[]>();
   for (const n of nodes) {
     const group = grouped.get(n.sourceId) ?? [];
@@ -46,7 +52,7 @@ async function measure(ids: string[]): Promise<MeasurementResult> {
       } catch (error) {
         if (signal.aborted) break;
         if (error instanceof MeasurementError) throw error;
-        failed.push(sources.get(sourceId) || '未知订阅');
+        failed.push(sources.get(sourceId) || tr('未知订阅'));
         done += group.length - results.size;
         report();
       }

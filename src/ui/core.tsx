@@ -1,4 +1,4 @@
-import brand from '../shared/brand.json';
+import { tr, appTitle } from '../shared/i18n';
 import { useState } from 'react';
 import { Network, Route, Download, RefreshCw, CircleArrowUp } from 'lucide-react';
 import { api, useApp, Button, Dialog, Field, Row, time } from './common';
@@ -14,8 +14,8 @@ export function CoreDialog() {
   const check = () =>
     a.guard(async () => {
       const r = await api.mihomoCheckUpdate();
-      if (a.core?.version === r.version) a.toast('已是最新稳定版');
-      else a.toast('最新稳定版为 ' + r.version);
+      if (a.core?.version === r.version) a.toast(tr('已是最新稳定版'));
+      else a.toast(tr('最新稳定版为 {0}', r.version));
     });
   const install = () =>
     a.guard(async () => {
@@ -23,44 +23,44 @@ export function CoreDialog() {
       try {
         const release = await api.mihomoCheckUpdate();
         if (a.core?.version && !newer(release.version, a.core.version)) {
-          a.toast('当前版本无需更新');
+          a.toast(tr('当前版本无需更新'));
           return;
         }
         await api.mihomoDownload(release.downloadUrl);
         await a.readCore();
-        a.toast('Mihomo 已安装。重启使用订阅代理的容器后生效。');
+        a.toast(tr('Mihomo 已安装。重启使用订阅代理的容器后生效。'));
       } finally {
         a.setInstalling(false);
       }
     });
   const remove = () =>
     a.confirm(
-      `卸载${brand.name}的 Mihomo？`,
-      '保留订阅和容器配置。使用订阅的容器需重新安装内核后才能启动。其他应用不受影响。',
+      tr('卸载{0}的 Mihomo？', appTitle()),
+      tr('保留订阅和容器配置。使用订阅的容器需重新安装内核后才能启动。其他应用不受影响。'),
       async () => {
         await api.mihomoUninstall();
         await a.readCore();
-        a.toast('已卸载内核，订阅配置已保留');
+        a.toast(tr('已卸载内核，订阅配置已保留'));
       },
-      '卸载',
+      tr('卸载'),
       true,
     );
   const status = info.checking
-    ? '正在检查更新…'
+    ? tr('正在检查更新…')
     : info.failed
       ? info.retrySoon
-        ? '代理连接中断，1 分钟后重试'
-        : '检查失败，将于 6 小时后重试'
+        ? tr('代理连接中断，1 分钟后重试')
+        : tr('检查失败，将于 6 小时后重试')
       : info.version
-        ? '上次检查 · ' + time(info.checkedAt)
-        : '尚未检查';
+        ? tr('上次检查 · {0}', time(info.checkedAt))
+        : tr('尚未检查');
   return (
-    <Dialog title="Mihomo 与订阅设置" width={520} busy={busy}>
+    <Dialog title={tr('Mihomo 与订阅设置')} width={520} busy={busy}>
       <div className="core-editor">
         <div className="block">
           <Row
             icon={Network}
-            title={'Mihomo ' + (a.core?.version || (a.core?.installed ? '版本未知' : '未安装'))}
+            title={'Mihomo ' + (a.core?.version || (a.core?.installed ? tr('版本未知') : tr('未安装')))}
             sub={
               a.core?.dir ? (
                 <span className="core-path" title={a.core.dir}>
@@ -74,15 +74,19 @@ export function CoreDialog() {
                 className="red"
                 onClick={remove}
                 disabled={busy || using}
-                title={using ? '先停止使用订阅代理的容器' : '卸载内核'}
+                title={using ? tr('先停止使用订阅代理的容器') : tr('卸载内核')}
               >
-                卸载
+                {tr('卸载')}
               </Button>
             )}
           </Row>
           <Row
             icon={CircleArrowUp}
-            title={info.version ? (info.failed ? '上次查询 ' : '最新稳定版 ') + info.version : '稳定版更新'}
+            title={
+              info.version
+                ? (info.failed ? tr('上次查询 ') : tr('最新稳定版 ')) + info.version
+                : tr('稳定版更新')
+            }
             sub={status}
           >
             <Button
@@ -92,7 +96,7 @@ export function CoreDialog() {
               disabled={busy}
               onClick={check}
             >
-              检查更新
+              {tr('检查更新')}
             </Button>
             {(!a.core?.version || a.hasUpdate || busy) && (
               <Button
@@ -103,21 +107,22 @@ export function CoreDialog() {
                 disabled={info.checking}
                 busy={busy}
               >
-                {busy ? a.dl + '%' : a.core?.installed ? '更新' : '下载安装'}
+                {busy ? a.dl + '%' : a.core?.installed ? tr('更新') : tr('下载安装')}
               </Button>
             )}
           </Row>
-          <Row icon={Route} title="GitHub 代理" sub="版本检查、内核下载和 GitHub 托管的订阅">
-            <span className="github-route" title="仅使用本机代理，代理不可用时不会直连">
+          <Row icon={Route} title={tr('GitHub 代理')} sub={tr('版本检查、内核下载和 GitHub 托管的订阅')}>
+            <span className="github-route" title={tr('仅使用本机代理，代理不可用时不会直连')}>
               {githubProxy}
             </span>
           </Row>
         </div>
         <p className="note">
-          每次启动应用时检查一次，持续运行期间每 3
-          天自动检查。有新版时在左下角提醒你，确认后才会下载。已打开的容器会在重启后使用新内核。
+          {tr(
+            '每次启动应用时检查一次，持续运行期间每 3 天自动检查。有新版时在左下角提醒你，确认后才会下载。已打开的容器会在重启后使用新内核。',
+          )}
         </p>
-        <Field label="订阅请求 User-Agent">
+        <Field label={tr('订阅请求 User-Agent')}>
           <div className="row">
             <input
               className="fill"
@@ -130,11 +135,11 @@ export function CoreDialog() {
               onClick={() =>
                 a.saveConfig(
                   { subscriptionUserAgent: ua.trim() || 'clash-verge/v2.5.1' },
-                  '已保存订阅请求设置',
+                  tr('已保存订阅请求设置'),
                 )
               }
             >
-              保存
+              {tr('保存')}
             </Button>
           </div>
         </Field>

@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /** Workspaces are folders. The browser profile remains keyed by its immutable container id. */
 export const folderColors = ['blue', 'purple', 'pink', 'orange', 'green', 'slate'] as const;
 export type FolderColor = (typeof folderColors)[number];
@@ -61,20 +62,21 @@ function validId(id: unknown): id is string {
   return typeof id === 'string' && /^[\w-]{1,64}$/.test(id) && !Object.hasOwn(Object.prototype, id);
 }
 function nameOf(input: unknown) {
-  if (typeof input !== 'string') throw Error('请输入空间名称');
+  if (typeof input !== 'string') throw Error(tr('请输入空间名称'));
   const name = input.trim().normalize('NFC');
-  if (!name || name.length > 48 || /[\x00-\x1f\x7f]/.test(name)) throw Error('空间名称需为 1–48 个字符');
+  if (!name || name.length > 48 || /[\x00-\x1f\x7f]/.test(name))
+    throw Error(tr('空间名称需为 1–48 个字符'));
   return name;
 }
 function validateColor(color: FolderColor) {
-  if (!folderColors.includes(color)) throw Error('请选择空间颜色');
+  if (!folderColors.includes(color)) throw Error(tr('请选择空间颜色'));
   return color;
 }
 export function defaultWorkspace(): WorkspaceIndex {
   return {
     version: 1,
     selectedId: 'default',
-    items: [{ id: 'default', name: '默认空间', color: 'blue' }],
+    items: [{ id: 'default', name: tr('默认空间'), color: 'blue' }],
     membership: {},
   };
 }
@@ -126,14 +128,15 @@ export function updateWorkspaces(
   const next = { ...index, items: index.items.slice(), membership: { ...index.membership } };
   const find = (id: string) => {
     const folder = next.items.find((f) => f.id === id);
-    if (!folder) throw Error('找不到该空间，请刷新后重试');
+    if (!folder) throw Error(tr('找不到该空间，请刷新后重试'));
     return folder;
   };
   const move = (ids: string[], to: string) => {
     find(to);
-    if (!Array.isArray(ids) || !ids.length) throw Error('请选择要移动的容器');
+    if (!Array.isArray(ids) || !ids.length) throw Error(tr('请选择要移动的容器'));
     for (const id of new Set(ids)) {
-      if (!validId(id) || !Object.hasOwn(next.membership, id)) throw Error('容器已不存在，请刷新后重试');
+      if (!validId(id) || !Object.hasOwn(next.membership, id))
+        throw Error(tr('容器已不存在，请刷新后重试'));
       next.membership[id] = to;
     }
   };
@@ -148,18 +151,18 @@ export function updateWorkspaces(
       const symbol = action.symbol === undefined ? previous?.symbol : action.symbol;
       const image = action.image === undefined ? previous?.image : action.image;
       if (symbol !== undefined) {
-        if (!workspaceSymbols.includes(symbol)) throw Error('请选择有效的空间图标');
+        if (!workspaceSymbols.includes(symbol)) throw Error(tr('请选择有效的空间图标'));
         item.symbol = symbol;
       }
       if (image != null) {
-        if (!validWorkspaceImage(image)) throw Error('请重新选择空间图片');
+        if (!validWorkspaceImage(image)) throw Error(tr('请重新选择空间图片'));
         item.image = image;
       }
       if (next.items.some((f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase()))
-        throw Error('已存在同名空间');
+        throw Error(tr('已存在同名空间'));
       if (action.op === 'edit') next.items = next.items.map((f) => (f.id === id ? item : f));
       else {
-        if (!validId(id) || next.items.some((f) => f.id === id)) throw Error('无法创建空间，请重试');
+        if (!validId(id) || next.items.some((f) => f.id === id)) throw Error(tr('无法创建空间，请重试'));
         next.items.push(item);
         next.selectedId = id;
         if (action.containers?.length) move(action.containers, id);
@@ -173,10 +176,10 @@ export function updateWorkspaces(
       move(action.containers, action.to);
       break;
     case 'delete': {
-      if (next.items.length === 1) throw Error('请至少保留一个空间');
+      if (next.items.length === 1) throw Error(tr('请至少保留一个空间'));
       const id = find(action.id).id,
         target = find(action.to).id;
-      if (id === target) throw Error('请指定另一个空间');
+      if (id === target) throw Error(tr('请指定另一个空间'));
       for (const [container, folder] of Object.entries(next.membership)) {
         if (folder === id) next.membership[container] = target;
       }
@@ -185,7 +188,7 @@ export function updateWorkspaces(
       break;
     }
     default:
-      throw Error('未知的空间操作');
+      throw Error(tr('未知的空间操作'));
   }
   return next;
 }

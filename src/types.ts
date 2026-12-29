@@ -123,6 +123,8 @@ export interface TimezoneRule {
 }
 
 export interface AppConfig {
+  /** Language of Isora itself, independent of Environment.fingerprint.language. */
+  uiLanguage?: import('./shared/i18n').UiLanguage;
   theme?: 'system' | 'light' | 'dark';
   previews?: boolean;
   restoreTabs?: boolean;

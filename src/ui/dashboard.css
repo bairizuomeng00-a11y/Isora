@@ -235,10 +235,9 @@
 }
 .site-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.17fr) minmax(68px, 0.67fr) minmax(
-      40px,
-      0.48fr
-    ) minmax(40px, 0.48fr) minmax(110px, 0.92fr) 15px;
+  grid-template-columns:
+    minmax(0, 1.55fr) minmax(0, 1.17fr) minmax(68px, 0.67fr) minmax(40px, 0.48fr)
+    minmax(40px, 0.48fr) minmax(110px, 0.92fr) 15px;
   gap: 10px;
   width: 100%;
   padding: 0 12px;
@@ -418,5 +417,16 @@
   }
   .site-tools {
     margin: 18px 0 12px;
+  }
+  .websites .empty {
+    padding-block: 12px;
+    min-height: 0;
+    gap: 7px;
+  }
+  .websites .empty p {
+    max-width: 460px;
+  }
+  .websites .empty > .btn {
+    margin-top: 2px;
   }
 }

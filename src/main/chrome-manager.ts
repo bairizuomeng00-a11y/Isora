@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { spawn, ChildProcess } from 'node:child_process';
 import net from 'node:net';
 import http from 'node:http';
@@ -140,15 +141,15 @@ export async function prepareProxy(
   }
   if (env.proxyMode !== 'mihomo') return { args: [] };
 
-  if (!env.proxyNodeId) throw new Error('该容器未选择代理线路，已阻止启动以免使用真实 IP');
+  if (!env.proxyNodeId) throw new Error(tr('该容器未选择代理线路，已阻止启动以免使用真实 IP'));
   const { getNode, listSources } = await import('./store');
   const node = getNode(env.proxyNodeId);
   if (!node || (env.proxySourceId && node.sourceId !== env.proxySourceId)) {
     throw new Error(
-      '该容器的代理节点已不存在（订阅可能已被删除或更新），已阻止启动，请在“编辑”中重新选择线路',
+      tr('该容器的代理节点已不存在（订阅可能已被删除或更新），已阻止启动，请在“编辑”中重新选择线路'),
     );
   }
-  const sourceName = listSources().find((s) => s.id === node.sourceId)?.name ?? '未知订阅';
+  const sourceName = listSources().find((s) => s.id === node.sourceId)?.name ?? tr('未知订阅');
   const line: ProxyLine = {
     mode: 'mihomo',
     sourceId: node.sourceId,
@@ -322,7 +323,8 @@ export async function launchEnv(
     proxyNodeId: env.proxyMode === 'mihomo' ? env.proxyNodeId : undefined,
     proxyInterface: proxy.line?.mode === 'mihomo' ? proxy.line.proxyInterface : undefined,
     boundInterface: boundInterface(env.id),
-    networkLabel: proxy.line?.mode === 'mihomo' ? proxy.line.nodeName : proxy.line?.label || '系统网络',
+    networkLabel:
+      proxy.line?.mode === 'mihomo' ? proxy.line.nodeName : proxy.line?.label || tr('系统网络'),
     launchedAt: new Date().toISOString(),
   };
 
@@ -370,7 +372,10 @@ export async function launchEnv(
 
 // A proxy restart may pick up a changed interface for the active node.
 // Other edits (including switching nodes) take effect only on container launch.
-export async function refreshNodeRoute(runtime: EnvRuntime, line: Extract<ProxyLine, { mode: 'mihomo' }>) {
+export async function refreshNodeRoute(
+  runtime: EnvRuntime,
+  line: Extract<ProxyLine, { mode: 'mihomo' }>,
+) {
   const env = getEnv(runtime.envId);
   let mode = line.proxyInterface;
   if (
@@ -389,15 +394,15 @@ export async function refreshNodeRoute(runtime: EnvRuntime, line: Extract<ProxyL
 /** 在浏览器已绑定的原端口上重新拉起 mihomo，浏览器无需关闭 */
 export async function restartEnvProxy(envId: string): Promise<EnvRuntime> {
   const instance = running.get(envId);
-  if (!instance) throw new Error('容器未在运行');
+  if (!instance) throw new Error(tr('容器未在运行'));
   const { line } = instance;
   const socksPort = instance.runtime.proxyPort;
-  if (line?.mode !== 'mihomo' || !socksPort) throw new Error('该容器未使用订阅线路，无需重启代理');
+  if (line?.mode !== 'mihomo' || !socksPort) throw new Error(tr('该容器未使用订阅线路，无需重启代理'));
 
   await refreshNodeRoute(instance.runtime, line);
-  if (running.get(envId) !== instance) throw Error('容器已关闭');
+  if (running.get(envId) !== instance) throw Error(tr('容器已关闭'));
   await stopMihomoForEnv(envId);
-  if (running.get(envId) !== instance) throw Error('容器已关闭');
+  if (running.get(envId) !== instance) throw Error(tr('容器已关闭'));
   await startMihomoLine(envId, line, socksPort).catch((e: Error) => {
     setProxyIssue(envId, CORE_DOWN_ISSUE);
     throw e;
@@ -405,7 +410,7 @@ export async function restartEnvProxy(envId: string): Promise<EnvRuntime> {
   if (running.get(envId) !== instance) {
     // 重启期间浏览器已关闭，不再保留代理进程
     stopMihomoForEnv(envId);
-    throw new Error('容器已关闭');
+    throw new Error(tr('容器已关闭'));
   }
   instance.runtime = {
     ...instance.runtime,

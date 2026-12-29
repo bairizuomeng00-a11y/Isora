@@ -16,7 +16,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from fetch import BIN_SHA, verify
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ("LICENSE", "NOTICE.md", "GUIDE.md", "README.md", "RELEASING.md", ".gitignore",
+BASE = ("LICENSE", "NOTICE.md", "GUIDE.md", "GUIDE.en.md", "README.md", "README.en.md", "RELEASING.md", ".gitignore",
         "package.json", "package-lock.json", "tsconfig.json")
 INCLUDE = {
     "art/Isora.iconset": {".png"},
@@ -51,6 +51,10 @@ def checksum(file):
 def source_files():
     for name in BASE:
         yield ROOT / name
+    # Only the reviewed README images. QA captures and profiles are never included.
+    for screen in ("activity", "browser", "editor-network", "network", "overview"):
+        for theme in ("light", "dark"):
+            yield ROOT / "docs/images" / f"{screen}-{theme}.png"
     for folder, allowed in INCLUDE.items():
         start = ROOT / folder
         check(start.is_dir() and not start.is_symlink(), "Missing source directory: " + folder)
@@ -110,6 +114,11 @@ def check_app(app):
     for language, expected in (("en", "Isora"), ("zh_CN", "屿间")):
         labels = plistlib.loads((resources / (language + ".lproj/InfoPlist.strings")).read_bytes())
         check(labels["CFBundleDisplayName"] == expected, "Localized app name mismatch")
+        for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSLocationUsageDescription",
+                    "NSAudioCaptureUsageDescription", "NSBluetoothAlwaysUsageDescription",
+                    "NSBluetoothPeripheralUsageDescription"):
+            text = labels.get(key, "")
+            check(text and text.isascii() == (language == "en"), "Incorrect localized prompt: " + key)
 
 
 def release():
@@ -137,13 +146,15 @@ def release():
         unpack = stage / "unpacked"
         subprocess.run(["/usr/bin/ditto", "-x", "-k", str(archive), str(unpack)], check=True)
         check_app(unpack / "Isora.app")
-        for f in ["LICENSE", "NOTICE.md", "GUIDE.md"]:
+        for f in ["LICENSE", "NOTICE.md", "GUIDE.md", "GUIDE.en.md"]:
             shutil.copyfile(ROOT / f, public / f)
         shutil.copytree(ROOT / "notices", public / "notices")
         (public / "RELEASE.md").write_text(
             "# 屿间 Isora " + VERSION + "\n\n"
             "适用于 Apple Silicon Mac。下载 [应用包](" + NAME + "-mac-arm64.zip) 或 [完整源码]("
-            + NAME + "-source.zip)。[使用指南](GUIDE.md) · [校验清单](SHA256SUMS.txt)\n\n"
+            + NAME + "-source.zip)。[使用指南](GUIDE.md) · [User guide](GUIDE.en.md) · [校验清单](SHA256SUMS.txt)\n\n"
+            "在「设置 → 通用 → 界面语言」选择跟随系统、简体中文或 English。\n\n"
+            "In Settings → General → App language, choose Follow System, 简体中文 or English.\n\n"
             "随附独立的 Mihomo v1.19.36 程序。[对应源码](https://github.com/MetaCubeX/mihomo/archive/refs/tags/v1.19.36.tar.gz)"
             " · [GPL v3](notices/Mihomo-LICENSE.txt)\n\n"
             "屿间基于 taills 的原项目 v0.0.5 二次开发。新增部分采用 [MITNC-1.0](LICENSE)，"

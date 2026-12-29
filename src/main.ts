@@ -1,5 +1,5 @@
+import { tr, appTitle, resolveLanguage, setUiLocale, uiLocale, type UiLanguage } from './shared/i18n';
 import compatibility from './shared/compatibility.json';
-import brand from './shared/brand.json';
 import { app, BrowserWindow, Menu, nativeTheme, session, screen, dialog } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -39,7 +39,7 @@ function start() {
       .replace(' ' + compatibility.electronName.replaceAll(' ', '') + '/', ' Isora/')
       .replace(/\s(?:Electron|Isora)\/[\d.]+/gi, '');
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    for (const [i, name] of ['个人容器', '工作容器'].entries()) {
+    for (const [i, name] of [tr('个人容器'), tr('工作容器')].entries()) {
       const { fingerprint, userAgent } = generateFingerprintWithOverride({
         userAgent: ua,
         platform: 'MacIntel',
@@ -70,76 +70,93 @@ function start() {
   }
   fs.writeFileSync(once, '1');
 }
+function preferredLanguage(pref?: UiLanguage) {
+  return resolveLanguage(pref, app.getPreferredSystemLanguages().find(Boolean) || app.getLocale());
+}
+
+function syncLanguage(pref?: UiLanguage) {
+  const next = preferredLanguage(pref);
+  if (next === uiLocale()) return;
+  setUiLocale(next);
+  menu();
+  if (main && !main.isDestroyed()) main.setTitle(appTitle());
+  send('uiLocale', next);
+}
+
 function menu() {
   const item = (label: string, value: string) => ({ label, click: () => send('shortcut', value) });
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
-        label: brand.name,
+        label: appTitle(),
         submenu: [
-          item(`关于${brand.name}`, 'about'),
-          item('设置…', 'settings'),
+          item(tr('关于{0}', appTitle()), 'about'),
+          item(tr('设置…'), 'settings'),
           { type: 'separator' },
-          { role: 'services', label: '服务' },
+          { role: 'services', label: tr('服务') },
           { type: 'separator' },
-          { role: 'hide', label: `隐藏${brand.name}` },
-          { role: 'hideOthers', label: '隐藏其他应用' },
-          { role: 'unhide', label: '显示全部' },
+          { role: 'hide', label: tr('隐藏{0}', appTitle()) },
+          { role: 'hideOthers', label: tr('隐藏其他应用') },
+          { role: 'unhide', label: tr('显示全部') },
           { type: 'separator' },
-          { role: 'quit', label: `退出${brand.name}` },
+          { role: 'quit', label: tr('退出{0}', appTitle()) },
         ],
       },
       {
-        label: '空间',
+        label: tr('空间'),
         submenu: [
-          item('空间总览      ⌥S', 'overview'),
-          item('新建容器…      ⌘N', 'create'),
-          item('新建空间…', 'newWorkspace'),
+          item(tr('空间总览      ⌥S'), 'overview'),
+          item(tr('新建容器…      ⌘N'), 'create'),
+          item(tr('新建空间…'), 'newWorkspace'),
           { type: 'separator' },
-          item('新建标签页      ⌘T', 'new'),
-          item('恢复关闭的标签页', 'reopen'),
-          item('关闭标签页      ⌘W', 'close'),
-          { role: 'close', label: '关闭窗口', accelerator: 'Cmd+Shift+W' },
+          item(tr('新建标签页      ⌘T'), 'new'),
+          item(tr('恢复关闭的标签页'), 'reopen'),
+          item(tr('关闭标签页      ⌘W'), 'close'),
+          { role: 'close', label: tr('关闭窗口'), accelerator: 'Cmd+Shift+W' },
         ],
       },
       {
-        label: '编辑',
+        label: tr('编辑'),
         submenu: [
-          { role: 'undo', label: '撤销' },
-          { role: 'redo', label: '重做' },
+          { role: 'undo', label: tr('撤销') },
+          { role: 'redo', label: tr('重做') },
           { type: 'separator' },
-          { role: 'cut', label: '剪切' },
-          { role: 'copy', label: '复制' },
-          { role: 'paste', label: '粘贴' },
-          { role: 'pasteAndMatchStyle', label: '粘贴并匹配样式' },
-          { role: 'selectAll', label: '全选' },
+          { role: 'cut', label: tr('剪切') },
+          { role: 'copy', label: tr('复制') },
+          { role: 'paste', label: tr('粘贴') },
+          { role: 'pasteAndMatchStyle', label: tr('粘贴并匹配样式') },
+          { role: 'selectAll', label: tr('全选') },
           { type: 'separator' },
-          item('页内查找      ⌘F', 'find'),
+          item(tr('页内查找      ⌘F'), 'find'),
         ],
       },
       {
-        label: '显示',
+        label: tr('显示'),
         submenu: [
-          item('切换边栏', 'sidebar'),
-          item('刷新网页', 'reload'),
-          item('放大', 'zoomIn'),
-          item('缩小', 'zoomOut'),
-          item('实际大小', 'zoomReset'),
+          item(tr('切换边栏'), 'sidebar'),
+          item(tr('刷新网页'), 'reload'),
+          item(tr('放大'), 'zoomIn'),
+          item(tr('缩小'), 'zoomOut'),
+          item(tr('实际大小'), 'zoomReset'),
           { type: 'separator' },
-          { role: 'togglefullscreen', label: '进入或退出全屏' },
+          { role: 'togglefullscreen', label: tr('进入或退出全屏') },
         ],
       },
       {
-        label: '窗口',
+        label: tr('窗口'),
         role: 'windowMenu',
         submenu: [
-          { role: 'minimize', label: '最小化' },
-          { role: 'zoom', label: '缩放' },
+          { role: 'minimize', label: tr('最小化') },
+          { role: 'zoom', label: tr('缩放') },
           { type: 'separator' },
-          { role: 'front', label: '全部置于顶层' },
+          { role: 'front', label: tr('全部置于顶层') },
         ],
       },
-      { role: 'help', label: '帮助', submenu: [item('快捷键', 'keys'), item('关于与开源许可', 'about')] },
+      {
+        role: 'help',
+        label: tr('帮助'),
+        submenu: [item(tr('快捷键'), 'keys'), item(tr('关于与开源许可'), 'about')],
+      },
     ] as any),
   );
 }
@@ -149,7 +166,7 @@ function createWindow() {
   const width = Math.min(saved.width || 1320, area.width),
     height = Math.min(saved.height || 850, area.height);
   main = new BrowserWindow({
-    title: brand.name,
+    title: appTitle(),
     width,
     height,
     minWidth: 920,
@@ -205,13 +222,21 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(() => {
       initStore();
+      let preference = getConfig().uiLanguage;
+      setUiLocale(preferredLanguage(preference));
       const cfg: any = getConfig();
       nativeTheme.themeSource = ['dark', 'light'].includes(cfg.theme) ? cfg.theme : 'system';
       session.defaultSession.setPermissionRequestHandler((_, __, cb) => cb(false));
       session.defaultSession.setPermissionCheckHandler(() => false);
       start();
       library();
-      registerHandlers();
+      registerHandlers((saved) => {
+        preference = saved.uiLanguage;
+        syncLanguage(preference);
+      });
+      app.on('browser-window-focus', () => {
+        if (!ending && preference === 'system') syncLanguage(preference);
+      });
       registerSpaces();
       menu();
       setStatusCallback((id, r) => {
@@ -226,7 +251,7 @@ if (!app.requestSingleInstanceLock()) {
       });
     })
     .catch((e) => {
-      dialog.showErrorBox(`${brand.name}无法启动`, String(e));
+      dialog.showErrorBox(tr('{0}无法启动', appTitle()), String(e));
       app.quit();
     });
   app.on('before-quit', (e) => {

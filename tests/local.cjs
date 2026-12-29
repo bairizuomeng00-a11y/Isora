@@ -11,6 +11,11 @@ if (!/^[A-Za-z0-9_-]+$/.test(process.env.ISORA_SET || 'session')) throw Error('I
 app.setPath('userData', dir);
 app.setPath('sessionData', dir);
 app.setName('Isora QA');
+// Keep language-dependent fixtures deterministic on testers' Macs.
+if (process.env.ISORA_LOCALE === 'write') require('./locale.cjs').seed(dir);
+const nativeLanguages = app.getPreferredSystemLanguages.bind(app);
+let osLanguage = process.env.ISORA_LOCALE === 'write' ? 'en-GB' : 'zh-Hans-CN';
+if (process.env.ISORA_LOCALE !== 'native') app.getPreferredSystemLanguages = () => [osLanguage];
 const server = http
   .createServer((req, res) => {
     console.log('Request', req.url);
@@ -24,7 +29,10 @@ const server = http
         'proxies:\n  - {name: QA-A, type: http, server: 127.0.0.1, port: 39472}\n  - {name: QA-B, type: http, server: 127.0.0.1, port: 39473}\n',
       );
     if (/^\/[AB]$/.test(req.url))
-      res.setHeader('Set-Cookie', 'MSQA=' + req.url[1] + '; HttpOnly; Path=/; Max-Age=3600; SameSite=Lax');
+      res.setHeader(
+        'Set-Cookie',
+        'MSQA=' + req.url[1] + '; HttpOnly; Path=/; Max-Age=3600; SameSite=Lax',
+      );
     res.setHeader('Content-Type', 'text/html;charset=utf-8');
     const u = req.headers.cookie?.match(/MSQA=(\w)/)?.[1] || '-';
     res.end(
@@ -93,8 +101,7 @@ const releaseCheck = {
 };
 app.whenReady().then(() => {
   // A legacy release may have used a different, in-memory partition prefix.
-  const baseline = process.env.ISORA_STAGE === 'legacy' &&
-    process.env.QA_LEGACY;
+  const baseline = process.env.ISORA_STAGE === 'legacy' && process.env.QA_LEGACY;
   const prefix = baseline
     ? require(path.resolve(baseline, 'Contents/Resources/app.asar/package.json')).name.split('-')[0]
     : 'isora';
@@ -114,7 +121,8 @@ app.whenReady().then(() => {
   }
   const originalRequest = net.request.bind(net);
   net.request = function (opts) {
-    if (opts?.url !== 'https://github.com/MetaCubeX/mihomo/releases/latest') return originalRequest(opts);
+    if (opts?.url !== 'https://github.com/MetaCubeX/mihomo/releases/latest')
+      return originalRequest(opts);
     const req = new EventEmitter();
     req.setHeader = () => {};
     req.abort = () => {};
@@ -152,7 +160,9 @@ app.whenReady().then(() => {
         );
       }
       if (url === 'https://api.github.com/repositories/1245876585/releases/latest') {
-        return new Response(JSON.stringify({ tag_name: 'v9.0.0', html_url: 'https://github.com/fixture' }));
+        return new Response(
+          JSON.stringify({ tag_name: 'v9.0.0', html_url: 'https://github.com/fixture' }),
+        );
       }
       assert.equal(url, 'https://api.github.com/repos/MetaCubeX/mihomo/releases/latest');
       releaseCheck.api++;
@@ -176,6 +186,26 @@ async function test() {
   const api = (name, ...args) => run('window.api.' + name + '(...' + JSON.stringify(args) + ')');
   const cmd = (...args) => api('command', ...args);
   console.log('app', app.getPath('userData'), await cmd('init'));
+  if (process.env.ISORA_LOCALE) {
+    await require('./locale.cjs')({
+      app,
+      win,
+      ui,
+      run,
+      api,
+      cmd,
+      wait,
+      assert,
+      dir,
+      home,
+      nativeLanguages,
+      setSystem: (value) => {
+        osLanguage = value;
+        app.emit('browser-window-focus', {}, win);
+      },
+    });
+    return;
+  }
   if (process.env.ISORA_EXTENSIONS) {
     await require('./extensions.cjs')({ win, ui, run, api, cmd, wait, assert, dialog, dir, home });
     return;
@@ -185,7 +215,18 @@ async function test() {
     return;
   }
   if (process.env.ISORA_NETWORK) {
-    await require('./route-network.cjs').test({ win, ui, run, api, cmd, wait, assert, dialog, dir, home });
+    await require('./route-network.cjs').test({
+      win,
+      ui,
+      run,
+      api,
+      cmd,
+      wait,
+      assert,
+      dialog,
+      dir,
+      home,
+    });
     return;
   }
   if (process.env.ISORA_REGIONS) {

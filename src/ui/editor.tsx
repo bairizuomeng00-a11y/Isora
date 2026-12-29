@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type UIEvent } from 'react';
 import {
   SlidersHorizontal,
@@ -93,21 +94,23 @@ function makeOverride(f: any) {
 function suggestedName(items: { name: string }[]) {
   const used = new Set(items.map((e) => e.name));
   let i = items.length + 1;
-  while (used.has('容器 ' + i)) i++;
-  return '容器 ' + i;
+  while (used.has(tr('容器 {0}', i))) i++;
+  return tr('容器 {0}', i);
 }
-const editorTabs = [
-  ['general', '常规', SlidersHorizontal],
-  ['proxy', '网络代理', Globe2],
-  ['fp', '浏览器指纹', Fingerprint],
-] as const;
-type EditorPage = (typeof editorTabs)[number][0];
+const editorTabs = () =>
+  [
+    ['general', tr('常规'), SlidersHorizontal],
+    ['proxy', tr('网络代理'), Globe2],
+    ['fp', tr('浏览器指纹'), Fingerprint],
+  ] as const;
+type EditorPage = ReturnType<typeof editorTabs>[number][0];
 
 function EditorTabs({ value, set }: { value: EditorPage; set: (v: EditorPage) => void }) {
-  const index = editorTabs.findIndex(([key]) => key === value);
+  const tabs = editorTabs();
+  const index = tabs.findIndex(([key]) => key === value);
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    const n = editorTabs.length;
+    const n = tabs.length;
     let next;
     switch (event.key) {
       case 'ArrowLeft':
@@ -127,17 +130,17 @@ function EditorTabs({ value, set }: { value: EditorPage; set: (v: EditorPage) =>
     }
     event.preventDefault();
     event.currentTarget.querySelectorAll('button')[next].focus({ preventScroll: true });
-    set(editorTabs[next][0]);
+    set(tabs[next][0]);
   }
   return (
     <div className="editnav">
-      <div className="segments" role="tablist" aria-label="容器设置" onKeyDown={navigate}>
+      <div className="segments" role="tablist" aria-label={tr('容器设置')} onKeyDown={navigate}>
         <span
           className="editor-slider"
           aria-hidden="true"
           style={{ transform: `translateX(${index * 100}%)` }}
         />
-        {editorTabs.map(([key, label, Icon]) => (
+        {tabs.map(([key, label, Icon]) => (
           <button
             type="button"
             role="tab"
@@ -195,7 +198,7 @@ export function Editor({ data: d }: any) {
     },
   };
   const [e, set] = useState<any>({
-    name: editing ? base.name : d.copy ? base.name + ' 副本' : suggestedName(a.envs),
+    name: editing ? base.name : d.copy ? tr('{0} 副本', base.name) : suggestedName(a.envs),
     homePage: base?.homePage || '',
     notes: base?.notes || '',
     count: 1,
@@ -298,8 +301,11 @@ export function Editor({ data: d }: any) {
     ? { id: resolved.id, label: labelForRegion(resolved), cc: resolved.cc, sub: resolved.english }
     : customPlace
       ? optionForRule(customPlace, true)
-      : fp.geoLatitude != null && fp.geoLatitude !== '' && fp.geoLongitude != null && fp.geoLongitude !== ''
-        ? { id: 'custom', label: '自定义坐标 · ' + fp.geoLatitude + ', ' + fp.geoLongitude }
+      : fp.geoLatitude != null &&
+          fp.geoLatitude !== '' &&
+          fp.geoLongitude != null &&
+          fp.geoLongitude !== ''
+        ? { id: 'custom', label: tr('自定义坐标 · {0}, {1}', fp.geoLatitude, fp.geoLongitude) }
         : undefined;
   const selectedRegion = resolved && sameRegion(fp, resolved) ? coords : undefined;
   const selectedNode =
@@ -339,17 +345,17 @@ export function Editor({ data: d }: any) {
   const save = async (enter = false) => {
     if (!e.name.trim()) {
       page('general');
-      a.toast('请填写容器名称', true);
+      a.toast(tr('请填写容器名称'), true);
       return;
     }
     if (!editing && (!Number.isInteger(Number(e.count)) || e.count < 1 || e.count > 100)) {
       page('general');
-      a.toast('可以一次创建 1 到 100 个容器', true);
+      a.toast(tr('可以一次创建 1 到 100 个容器'), true);
       return;
     }
     if (e.proxyMode === 'mihomo' && (!node || node.sourceId !== e.proxySourceId)) {
       page('proxy');
-      a.toast('请选择代理节点', true);
+      a.toast(tr('请选择代理节点'), true);
       return;
     }
     if (
@@ -357,7 +363,7 @@ export function Editor({ data: d }: any) {
       !/^(?:(?:https?|socks5h?):\/\/)?(?:[\w.-]+|\[[a-f\d:]+\]):\d{1,5}\/?$/i.test(e.proxySimple.trim())
     ) {
       page('proxy');
-      a.toast('请填写正确的代理地址和端口', true);
+      a.toast(tr('请填写正确的代理地址和端口'), true);
       return;
     }
     if (
@@ -366,7 +372,7 @@ export function Editor({ data: d }: any) {
         !+e.proxySimple.split(':').pop().replace('/', ''))
     ) {
       page('proxy');
-      a.toast('端口应在 1 到 65535 之间', true);
+      a.toast(tr('端口应在 1 到 65535 之间'), true);
       return;
     }
     if (
@@ -375,7 +381,7 @@ export function Editor({ data: d }: any) {
       !/^[\w.-]+\.\w+(\/.*)?$/.test(e.homePage.trim())
     ) {
       page('general');
-      a.toast('请填写有效的网页地址', true);
+      a.toast(tr('请填写有效的网页地址'), true);
       return;
     }
     const lat = fp.geoLatitude,
@@ -388,7 +394,7 @@ export function Editor({ data: d }: any) {
       Math.abs(+lon) > 180
     ) {
       page('fp');
-      a.toast('请检查经纬度', true);
+      a.toast(tr('请检查经纬度'), true);
       return;
     }
     const data = {
@@ -437,12 +443,12 @@ export function Editor({ data: d }: any) {
       else
         a.toast(
           reconnect
-            ? '节点连接已更新，其他设置在重启容器后生效'
+            ? tr('节点连接已更新，其他设置在重启容器后生效')
             : running
-              ? '已保存，关闭并重新开启容器后生效'
+              ? tr('已保存，关闭并重新开启容器后生效')
               : editing
-                ? '已保存容器设置'
-                : '已创建 ' + data.count + ' 个容器',
+                ? tr('已保存容器设置')
+                : tr('已创建 {0} 个容器', data.count),
         );
     } catch (err) {
       a.fail(err);
@@ -458,7 +464,7 @@ export function Editor({ data: d }: any) {
         value={fp[k] ?? ''}
         min={k === 'geoLatitude' ? -90 : -180}
         max={k === 'geoLatitude' ? 90 : 180}
-        placeholder={editing ? '保持原值' : '随机'}
+        placeholder={editing ? tr('保持原值') : tr('随机')}
         onChange={(v) => update({ [k]: v.target.value, geoPreset: '' })}
       />
     </Field>
@@ -467,7 +473,7 @@ export function Editor({ data: d }: any) {
     const val = fp[k] == null ? '' : String(fp[k]);
     const items = [...opts];
     if (val && !items.some((o) => String(o.value) === val)) items.push({ value: val, label: val });
-    if (editing && items[0]?.value === '') items[0] = { value: '', label: '保持原值' };
+    if (editing && items[0]?.value === '') items[0] = { value: '', label: tr('保持原值') };
     return (
       <Field label={label}>
         <Select value={val} items={items} set={(v: string) => update({ [k]: v, edited: true })} />
@@ -478,8 +484,8 @@ export function Editor({ data: d }: any) {
     <Dialog
       className="container-editor"
       width={670}
-      title={editing ? '编辑容器' : d.copy ? '复制容器配置' : '新建容器'}
-      sub={'所在空间 · ' + a.workspace.name}
+      title={editing ? tr('编辑容器') : d.copy ? tr('复制容器配置') : tr('新建容器')}
+      sub={tr('所在空间 · {0}', a.workspace.name)}
       busy={busy}
       footer={
         <>
@@ -493,28 +499,30 @@ export function Editor({ data: d }: any) {
                 change={(proxyInterface) => change({ proxyInterface })}
               />
               {running && (
-                <small>{reconnect ? '保存后立即重连此节点' : sameLiveNode ? '' : '重启容器后生效'}</small>
+                <small>
+                  {reconnect ? tr('保存后立即重连此节点') : sameLiveNode ? '' : tr('重启容器后生效')}
+                </small>
               )}
             </>
           ) : (
-            running && <small className="fill">网络和指纹修改在重启容器后生效</small>
+            running && <small className="fill">{tr('网络和指纹修改在重启容器后生效')}</small>
           )}
           <Button disabled={busy} onClick={a.close}>
-            取消
+            {tr('取消')}
           </Button>
           {!editing && Number(e.count) === 1 && (
             <Button onClick={() => save(true)} disabled={busy}>
-              创建并进入
+              {tr('创建并进入')}
             </Button>
           )}
           <Button className="primary" data-action="save" busy={busy} onClick={() => save()}>
             {editing
-              ? '保存更改'
+              ? tr('保存更改')
               : d.copy
-                ? '复制'
+                ? tr('复制')
                 : Number(e.count) > 1
-                  ? '创建 ' + e.count + ' 个容器'
-                  : '创建容器'}
+                  ? tr('创建 {0} 个容器', e.count)
+                  : tr('创建容器')}
           </Button>
         </>
       }
@@ -523,7 +531,7 @@ export function Editor({ data: d }: any) {
       {pg === 'general' && (
         <div {...panel}>
           <div className="form-grid">
-            <Field label="容器名称" wide={editing}>
+            <Field label={tr('容器名称')} wide={editing}>
               <input
                 id="envName"
                 ref={nameField}
@@ -537,7 +545,7 @@ export function Editor({ data: d }: any) {
               />
             </Field>
             {!editing && (
-              <Field label="创建数量">
+              <Field label={tr('创建数量')}>
                 <input
                   type="number"
                   min={1}
@@ -549,9 +557,9 @@ export function Editor({ data: d }: any) {
             )}
           </div>
           <div className="field">
-            <span className="label">容器封面</span>
+            <span className="label">{tr('容器封面')}</span>
             <div className="covers">
-              {names.map((v, i) => (
+              {names().map((v, i) => (
                 <button
                   className={i === e.cover ? 'picked' : ''}
                   key={v}
@@ -568,37 +576,37 @@ export function Editor({ data: d }: any) {
               ))}
             </div>
           </div>
-          <Field label="启动页">
+          <Field label={tr('启动页')}>
             <input
-              placeholder={a.config.homePage || '默认使用容器起始页'}
+              placeholder={a.config.homePage || tr('默认使用容器起始页')}
               value={e.homePage}
               onChange={(v) => change({ homePage: v.target.value })}
             />
           </Field>
-          <Field label="备注">
+          <Field label={tr('备注')}>
             <textarea
               rows={2}
               value={e.notes}
               maxLength={3000}
-              placeholder="选填"
+              placeholder={tr('选填')}
               onChange={(v) => change({ notes: v.target.value })}
             />
           </Field>
           <button className="go-row" onClick={() => page('proxy')}>
             <Globe2 size={16} />
-            网络代理
+            {tr('网络代理')}
             <span className="fill" />
             <span className="cut">
               {e.proxyMode === 'mihomo' ? (
                 node ? (
                   <FlagText text={(view.labels.get(node.sourceId) || '') + ' · ' + node.name} />
                 ) : (
-                  '请选择节点'
+                  tr('请选择节点')
                 )
               ) : e.proxyMode === 'simple' ? (
-                '手动代理'
+                tr('手动代理')
               ) : (
-                '系统网络'
+                tr('系统网络')
               )}
             </span>
             <ArrowRight size={15} />
@@ -627,9 +635,9 @@ export function Editor({ data: d }: any) {
         <div {...panel}>
           <div className="pick-method">
             {[
-              ['', '系统网络', '使用 macOS 默认连接'],
-              ['mihomo', '订阅代理', '绑定到独立节点'],
-              ['simple', '手动代理', 'HTTP 或 SOCKS5'],
+              ['', tr('系统网络'), tr('使用 macOS 默认连接')],
+              ['mihomo', tr('订阅代理'), tr('绑定到独立节点')],
+              ['simple', tr('手动代理'), tr('HTTP 或 SOCKS5')],
             ].map(([k, title, h]) => (
               <button
                 className={e.proxyMode === k ? 'picked' : ''}
@@ -643,13 +651,15 @@ export function Editor({ data: d }: any) {
           </div>
           {!e.proxyMode && (
             <p className="note">
-              此容器会沿用 Mac 的网络设置。如需独立出口，请选择订阅中的节点，或填写单独的代理地址。
+              {tr(
+                '此容器会沿用 Mac 的网络设置。如需独立出口，请选择订阅中的节点，或填写单独的代理地址。',
+              )}
             </p>
           )}
           {e.proxyMode === 'simple' && (
             <Field
-              label="代理地址"
-              hint="支持 HTTP、HTTPS、SOCKS5 的主机与端口。需要认证的节点请使用订阅。"
+              label={tr('代理地址')}
+              hint={tr('支持 HTTP、HTTPS、SOCKS5 的主机与端口。需要认证的节点请使用订阅。')}
             >
               <input
                 placeholder="socks5://127.0.0.1:1080"
@@ -671,19 +681,19 @@ export function Editor({ data: d }: any) {
                 >
                   {node ? (
                     <FlagText
-                      text={'已选 · ' + (view.labels.get(node.sourceId) || '') + ' / ' + node.name}
+                      text={tr('已选 · {0} / {1}', view.labels.get(node.sourceId) || '', node.name)}
                     />
                   ) : a.sources.length ? (
-                    '请选择节点'
+                    tr('请选择节点')
                   ) : (
                     ''
                   )}
                 </span>
                 <Button icon={Plus} data-action="addSub" onClick={add}>
-                  添加订阅
+                  {tr('添加订阅')}
                 </Button>
                 <Button icon={FileUp} data-action="importFile" busy={reading} onClick={upload}>
-                  导入文件
+                  {tr('导入文件')}
                 </Button>
               </div>
               {a.sources.length > 0 && <NodeToolbar view={view} compact />}
@@ -720,8 +730,8 @@ export function Editor({ data: d }: any) {
                 {!options.length && (
                   <p className="note">
                     {a.sources.length
-                      ? '未找到节点'
-                      : '添加订阅链接，或导入 TXT 链接列表、Clash YAML 文件。'}
+                      ? tr('未找到节点')
+                      : tr('添加订阅链接，或导入 TXT 链接列表、Clash YAML 文件。')}
                   </p>
                 )}
               </div>
@@ -738,22 +748,27 @@ export function Editor({ data: d }: any) {
               candidates={library.hints[selectedNode]?.places}
               value={selectedRegion?.id || ''}
               display={selectedRegion}
-              resetText={editing ? '还原地区' : '随机地区'}
+              resetText={editing ? tr('还原地区') : tr('随机地区')}
               onSelect={(item) => setPlace(item, true)}
             />
-            <Field label="设备预设">
-              <Select value={device} set={setDevice} items={deviceOptions} aria-label="设备预设" />
+            <Field label={tr('设备预设')}>
+              <Select
+                value={device}
+                set={setDevice}
+                items={deviceOptions()}
+                aria-label={tr('设备预设')}
+              />
             </Field>
             {(selectedNode || resolved || e.proxyMode === 'simple' || beforeRegion) && (
               <RegionAdvice {...recommendation} forFingerprint />
             )}
-            <h4 className="wide">地区与语言</h4>
+            <h4 className="wide">{tr('地区与语言')}</h4>
             <AreaField
               kind="zone"
               library={library}
               value={fp.timezone || ''}
               display={zone}
-              resetText={editing ? '还原时区' : '随机时区'}
+              resetText={editing ? tr('还原时区') : tr('随机时区')}
               onSelect={(item) => update({ timezone: item.reset ? initial.timezone : item.id })}
             />
             <AreaField
@@ -761,7 +776,7 @@ export function Editor({ data: d }: any) {
               library={library}
               value={fp.language || ''}
               display={activeLang}
-              resetText={editing ? '还原语言' : '随机语言'}
+              resetText={editing ? tr('还原语言') : tr('随机语言')}
               onSelect={(item) => update({ language: item.reset ? initial.language : item.id })}
             />
             <AreaField
@@ -771,15 +786,15 @@ export function Editor({ data: d }: any) {
               candidates={library.hints[selectedNode]?.places}
               value={coords?.id || ''}
               display={coords}
-              resetText={editing ? '还原坐标' : '随机地点'}
+              resetText={editing ? tr('还原坐标') : tr('随机地点')}
               onSelect={(item) => setPlace(item, false)}
             />
-            {coord('纬度', 'geoLatitude')}
-            {coord('经度', 'geoLongitude')}
+            {coord(tr('纬度'), 'geoLatitude')}
+            {coord(tr('经度'), 'geoLongitude')}
             <div className="wide row">
               <input
                 className="fill"
-                placeholder="粘贴 Google 地图链接解析坐标"
+                placeholder={tr('粘贴 Google 地图链接解析坐标')}
                 value={maps}
                 onChange={(e) => mp(e.target.value)}
               />
@@ -788,38 +803,38 @@ export function Editor({ data: d }: any) {
                 onClick={() => {
                   const v = parseGoogleMapsUrl(maps);
                   if (v) update({ geoLatitude: v.latitude, geoLongitude: v.longitude, geoPreset: '' });
-                  else a.toast('未找到经纬度，请使用完整地图链接', true);
+                  else a.toast(tr('未找到经纬度，请使用完整地图链接'), true);
                 }}
               >
-                解析
+                {tr('解析')}
               </Button>
             </div>
-            <h4 className="wide">浏览器与设备</h4>
+            <h4 className="wide">{tr('浏览器与设备')}</h4>
             <Field wide label="User-Agent">
               <Select
                 value={P.UA_OPTIONS.some((x) => x.value === fp.userAgent) ? fp.userAgent : 'custom'}
-                items={[...P.UA_OPTIONS, { value: 'custom', label: '自定义' }]}
+                items={[...P.UA_OPTIONS, { value: 'custom', label: tr('自定义') }]}
                 set={(v: string) => update({ userAgent: v === 'custom' ? ' ' : v })}
               />
               <textarea
                 rows={2}
                 value={fp.userAgent || ''}
                 onChange={(v) => update({ userAgent: v.target.value, edited: true })}
-                placeholder={editing ? '保持原值' : '随机生成，可输入自定义值'}
+                placeholder={editing ? tr('保持原值') : tr('随机生成，可输入自定义值')}
               />
             </Field>
-            {choose('系统平台', 'platform', P.PLATFORM_OPTIONS)}
-            {choose('处理器架构', 'architecture', P.ARCH_OPTIONS)}
-            {choose('硬件并发数', 'hardwareConcurrency', P.HARDWARE_OPTIONS)}
-            {choose('内存', 'deviceMemory', P.MEMORY_OPTIONS)}
-            {choose('屏幕尺寸', 'screenPreset', P.SCREEN_OPTIONS)}
-            {choose('屏幕刷新率', 'screenRefreshRate', P.REFRESH_RATE_OPTIONS)}
-            {choose('设备像素比', 'devicePixelRatio', P.DPR_OPTIONS)}
-            {choose('触控点数', 'maxTouchPoints', P.TOUCH_OPTIONS)}
-            {choose('连接类型', 'networkEffectiveType', P.NETWORK_OPTIONS)}
-            {choose('充电状态', 'batteryCharging', P.CHARGING_OPTIONS)}
-            {choose('剩余电量', 'batteryLevel', P.BATTERY_OPTIONS)}
-            <Field label="显卡预设">
+            {choose(tr('系统平台'), 'platform', P.PLATFORM_OPTIONS)}
+            {choose(tr('处理器架构'), 'architecture', P.ARCH_OPTIONS)}
+            {choose(tr('硬件并发数'), 'hardwareConcurrency', P.HARDWARE_OPTIONS)}
+            {choose(tr('内存'), 'deviceMemory', P.MEMORY_OPTIONS)}
+            {choose(tr('屏幕尺寸'), 'screenPreset', P.SCREEN_OPTIONS)}
+            {choose(tr('屏幕刷新率'), 'screenRefreshRate', P.REFRESH_RATE_OPTIONS)}
+            {choose(tr('设备像素比'), 'devicePixelRatio', P.DPR_OPTIONS)}
+            {choose(tr('触控点数'), 'maxTouchPoints', P.TOUCH_OPTIONS)}
+            {choose(tr('连接类型'), 'networkEffectiveType', P.NETWORK_OPTIONS)}
+            {choose(tr('充电状态'), 'batteryCharging', P.CHARGING_OPTIONS)}
+            {choose(tr('剩余电量'), 'batteryLevel', P.BATTERY_OPTIONS)}
+            <Field label={tr('显卡预设')}>
               <Select
                 value={gpu}
                 set={(v: string) => {
@@ -830,7 +845,7 @@ export function Editor({ data: d }: any) {
                   });
                 }}
                 items={[
-                  ['', editing ? '当前值或自定义' : '随机或自定义'],
+                  ['', editing ? tr('当前值或自定义') : tr('随机或自定义')],
                   ...Object.entries(GPU_PRESET_MAP).map(([k, v]) => [k, v.label]),
                 ]}
               />
@@ -838,7 +853,7 @@ export function Editor({ data: d }: any) {
             <Field label="GPU Vendor" wide>
               <input
                 value={fp.gpuVendor || ''}
-                placeholder="自定义显卡厂商"
+                placeholder={tr('自定义显卡厂商')}
                 onChange={(v) => {
                   G('');
                   update({ gpuVendor: v.target.value });
@@ -848,7 +863,7 @@ export function Editor({ data: d }: any) {
             <Field label="GPU Renderer" wide>
               <input
                 value={fp.gpuRenderer || ''}
-                placeholder="自定义渲染器"
+                placeholder={tr('自定义渲染器')}
                 onChange={(v) => {
                   G('');
                   update({ gpuRenderer: v.target.value });
@@ -857,8 +872,12 @@ export function Editor({ data: d }: any) {
             </Field>
             {base && (
               <div className="wide note">
-                Canvas 种子 {base.fingerprint.canvasSeed}　·　WebGL 种子 {base.fingerprint.webglSeed}
-                　·　色深 {base.fingerprint.colorDepth} 位
+                {tr(
+                  'Canvas 种子 {0}　·　WebGL 种子 {1}·　色深 {2} 位',
+                  base.fingerprint.canvasSeed,
+                  base.fingerprint.webglSeed,
+                  base.fingerprint.colorDepth,
+                )}
               </div>
             )}
           </div>
@@ -870,8 +889,8 @@ export function Editor({ data: d }: any) {
 function RowMirror({ mirror, m }: any) {
   return (
     <div className="row">
-      <small className="fill">沿用原容器的指纹。仅复制配置，不复制登录或网站数据。</small>
-      <Switch label="沿用原指纹" value={mirror} set={m} />
+      <small className="fill">{tr('沿用原容器的指纹。仅复制配置，不复制登录或网站数据。')}</small>
+      <Switch label={tr('沿用原指纹')} value={mirror} set={m} />
     </div>
   );
 }

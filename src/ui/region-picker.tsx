@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -25,19 +26,19 @@ import {
   withoutFlags,
 } from '../shared/regions';
 
-const labels: Record<AreaKind, string> = {
-  region: '地区预设',
-  coordinates: '地点',
-  zone: '时区',
-  language: '语言',
-};
+const labels = (): Record<AreaKind, string> => ({
+  region: tr('地区预设'),
+  coordinates: tr('地点'),
+  zone: tr('时区'),
+  language: tr('语言'),
+});
 const sizes = { width: 450, height: 398, page: 48 };
-const help: Record<AreaKind, string> = {
-  region: '搜索国家、地区、城市、拼音或代码',
-  coordinates: '搜索城市或自定义地点',
-  zone: '搜索地点、时区名称或 UTC 偏移',
-  language: '搜索语言、地区或语言代码',
-};
+const help = (): Record<AreaKind, string> => ({
+  region: tr('搜索国家、地区、城市、拼音或代码'),
+  coordinates: tr('搜索城市或自定义地点'),
+  zone: tr('搜索地点、时区名称或 UTC 偏移'),
+  language: tr('搜索语言、地区或语言代码'),
+});
 interface PickerProps {
   kind: AreaKind;
   library: LocationLibrary;
@@ -54,10 +55,12 @@ export function AreaField({
   ...props
 }: PickerProps & { display?: AreaOption; wide?: boolean }) {
   const [anchor, open] = useState<HTMLElement | null>(null);
-  const label = labels[props.kind];
+  const label = labels()[props.kind];
   const describedBy = useId();
   const value =
-    display?.label || (props.kind === 'region' ? '搜索国家、地区或城市' : props.resetText) || '搜索地区';
+    display?.label ||
+    (props.kind === 'region' ? tr('搜索国家、地区或城市') : props.resetText) ||
+    tr('搜索地区');
   return (
     <div className={'field region-field' + (wide ? ' wide' : '')}>
       <span className="label" id={describedBy}>
@@ -196,7 +199,10 @@ export function AreaMenu({
       const all = Array.from(
         panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input') || [],
       );
-      if ((event.target === all.at(-1) && !event.shiftKey) || (event.target === all[0] && event.shiftKey)) {
+      if (
+        (event.target === all.at(-1) && !event.shiftKey) ||
+        (event.target === all[0] && event.shiftKey)
+      ) {
         event.preventDefault();
         (event.shiftKey ? all.at(-1) : all[0])?.focus();
       }
@@ -245,7 +251,7 @@ export function AreaMenu({
         className="region-menu"
         role="dialog"
         aria-modal="true"
-        aria-label={labels[kind] + '检索'}
+        aria-label={tr('{0}检索', labels()[kind])}
         ref={panel}
         style={box}
         onKeyDown={keyboard}
@@ -256,8 +262,8 @@ export function AreaMenu({
           <input
             type="text"
             role="combobox"
-            aria-label={help[kind]}
-            placeholder={help[kind]}
+            aria-label={help()[kind]}
+            placeholder={help()[kind]}
             aria-controls={ident}
             aria-expanded="true"
             aria-autocomplete="list"
@@ -275,7 +281,7 @@ export function AreaMenu({
             <button
               type="button"
               className="clear-region"
-              aria-label="清除搜索"
+              aria-label={tr('清除搜索')}
               onClick={() => {
                 query('');
                 reset();
@@ -289,15 +295,15 @@ export function AreaMenu({
         </div>
         {region && (
           <div className="region-scopes">
-            {candidates.length > 0 && button('candidates', '节点候选')}
-            {button('all', '全部地点')}
-            {button('proxy', '我的代理')}
+            {candidates.length > 0 && button('candidates', tr('节点候选'))}
+            {button('all', tr('全部地点'))}
+            {button('proxy', tr('我的代理'))}
             <span className="fill" />
             <small>
               {scope === 'all' && !q
-                ? countryCount + ' 个国家和地区'
+                ? tr('{0} 个国家和地区', countryCount)
                 : scope === 'proxy'
-                  ? '每个节点计一次'
+                  ? tr('每个节点计一次')
                   : ''}
             </small>
           </div>
@@ -307,13 +313,13 @@ export function AreaMenu({
           id={ident}
           ref={list}
           role="listbox"
-          aria-label={labels[kind]}
+          aria-label={labels()[kind]}
           aria-busy={pending}
         >
           {pending && !manualPage.length && (
             <div className="region-message">
               <LoaderCircle className="spin" size={16} />
-              正在检索…
+              {tr('正在检索…')}
             </div>
           )}
           {choices.map((item, index) => (
@@ -343,13 +349,13 @@ export function AreaMenu({
             <div className="region-message">
               <MapPin size={19} />
               {region && search.error
-                ? '地址库无法载入，请重新打开选择器'
+                ? tr('地址库无法载入，请重新打开选择器')
                 : scope === 'proxy' && !library.counts.size
-                  ? '暂无能识别地点的节点'
-                  : '没有匹配结果，换个关键词试试'}
+                  ? tr('暂无能识别地点的节点')
+                  : tr('没有匹配结果，换个关键词试试')}
               {scope !== 'all' && (
                 <button type="button" onClick={() => changeScope('all')}>
-                  查看全部地点
+                  {tr('查看全部地点')}
                 </button>
               )}
             </div>
@@ -367,12 +373,12 @@ export function AreaMenu({
             {pending
               ? ''
               : !q && scope === 'all' && region
-                ? locationCount.toLocaleString('en-US') + ' 个内置地点'
-                : total.toLocaleString('en-US') + ' 项结果'}
+                ? tr('{0} 个内置地点', locationCount.toLocaleString('en-US'))
+                : tr('{0} 项结果', total.toLocaleString('en-US'))}
           </small>
           {pages > 1 && (
             <div className="region-pages">
-              <button type="button" aria-label="上一页" disabled={!page} onClick={() => step(-1)}>
+              <button type="button" aria-label={tr('上一页')} disabled={!page} onClick={() => step(-1)}>
                 <ChevronLeft size={15} />
               </button>
               <span>
@@ -380,7 +386,7 @@ export function AreaMenu({
               </span>
               <button
                 type="button"
-                aria-label="下一页"
+                aria-label={tr('下一页')}
                 disabled={page >= pages - 1}
                 onClick={() => step(1)}
               >
@@ -399,23 +405,23 @@ export function RegionDetails({ place: p }: { place: Place }) {
   return (
     <dl className="region-details">
       <div>
-        <dt>时区</dt>
+        <dt>{tr('时区')}</dt>
         <dd>
           {p.timezone} · {zoneOffset(p.timezone)}
         </dd>
       </div>
       <div>
-        <dt>语言</dt>
+        <dt>{tr('语言')}</dt>
         <dd>
           {langLabel(p.language)} · {p.language}
         </dd>
       </div>
       <div>
-        <dt>纬度</dt>
+        <dt>{tr('纬度')}</dt>
         <dd>{p.latitude}</dd>
       </div>
       <div>
-        <dt>经度</dt>
+        <dt>{tr('经度')}</dt>
         <dd>{p.longitude}</dd>
       </div>
     </dl>

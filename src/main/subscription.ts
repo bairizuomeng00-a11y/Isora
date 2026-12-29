@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import https from 'node:https';
 import http from 'node:http';
 import { githubFetch } from './github';
@@ -18,7 +19,7 @@ async function githubSubscription(url: string, userAgent: string): Promise<strin
   const res = await githubFetch(url, userAgent, '*/*', 15000);
   if (!res.ok || !res.body) {
     await res.body?.cancel();
-    throw Error('订阅返回 HTTP ' + res.status);
+    throw Error(tr('订阅返回 HTTP {0}', res.status));
   }
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -29,7 +30,7 @@ async function githubSubscription(url: string, userAgent: string): Promise<strin
     bytes += value.byteLength;
     if (bytes > maxBytes) {
       await reader.cancel();
-      throw Error('订阅超过 16 MB');
+      throw Error(tr('订阅超过 16 MB'));
     }
     chunks.push(value);
   }
@@ -38,7 +39,7 @@ async function githubSubscription(url: string, userAgent: string): Promise<strin
 
 function fetchUrl(url: string, userAgent?: string, redirectCount = 0): Promise<string> {
   url = asSubscriptionUrl(url);
-  if (!url) return Promise.reject(Error('无效的订阅地址'));
+  if (!url) return Promise.reject(Error(tr('无效的订阅地址')));
   const finalUserAgent = userAgent?.trim() || DEFAULT_SUBSCRIPTION_USER_AGENT;
   if (isGithubUrl(url)) return githubSubscription(url, finalUserAgent);
   return new Promise((resolve, reject) => {
@@ -64,7 +65,7 @@ function fetchUrl(url: string, userAgent?: string, redirectCount = 0): Promise<s
           try {
             nextUrl = new URL(res.headers.location, url).toString();
           } catch {
-            reject(Error('订阅重定向地址无效'));
+            reject(Error(tr('订阅重定向地址无效')));
             return;
           }
           fetchUrl(nextUrl, finalUserAgent, redirectCount + 1)
@@ -74,7 +75,7 @@ function fetchUrl(url: string, userAgent?: string, redirectCount = 0): Promise<s
         }
         if (status < 200 || status >= 300) {
           res.resume();
-          reject(new Error('订阅返回 HTTP ' + status));
+          reject(new Error(tr('订阅返回 HTTP {0}', status)));
           return;
         }
         let bytes = 0;
@@ -83,7 +84,7 @@ function fetchUrl(url: string, userAgent?: string, redirectCount = 0): Promise<s
         res.on('data', (c: Buffer) => {
           bytes += c.length;
           if (bytes > maxBytes) {
-            res.destroy(new Error('订阅超过 16 MB'));
+            res.destroy(new Error(tr('订阅超过 16 MB')));
             return;
           }
           chunks.push(c);

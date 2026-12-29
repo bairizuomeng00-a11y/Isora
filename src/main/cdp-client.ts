@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import WebSocket from 'ws';
 import http from 'node:http';
 import type { FingerprintConfig } from '../types';
@@ -40,7 +41,10 @@ export class CdpClient {
     failureHooks?: WatcherHooks,
   ) {
     this.failureWatcher = failureHooks
-      ? new ProxyFailureWatcher((method, params, sessionId) => this.send(method, params, sessionId), failureHooks)
+      ? new ProxyFailureWatcher(
+          (method, params, sessionId) => this.send(method, params, sessionId),
+          failureHooks,
+        )
       : null;
   }
 
@@ -59,11 +63,13 @@ export class CdpClient {
       this.ws.on('message', (data) => {
         try {
           this.handleMessage(JSON.parse(data.toString()) as CdpMessage);
-        } catch { /* ignore parse errors */ }
+        } catch {
+          /* ignore parse errors */
+        }
       });
       this.ws.on('error', reject);
       this.ws.on('close', () => {
-        this.pending.forEach(p => {
+        this.pending.forEach((p) => {
           clearTimeout(p.timer);
           p.reject(new Error('WebSocket closed'));
         });
@@ -76,16 +82,23 @@ export class CdpClient {
     return new Promise((resolve, reject) => {
       const req = http.get(`http://127.0.0.1:${this.debugPort}/json/version`, (res) => {
         let data = '';
-        res.on('data', (c) => { data += c; });
+        res.on('data', (c) => {
+          data += c;
+        });
         res.on('end', () => {
           try {
             const info = JSON.parse(data) as { webSocketDebuggerUrl: string };
             resolve(info.webSocketDebuggerUrl);
-          } catch (e) { reject(e); }
+          } catch (e) {
+            reject(e);
+          }
         });
       });
       req.on('error', reject);
-      req.setTimeout(3000, () => { req.destroy(); reject(new Error('DevTools HTTP timeout')); });
+      req.setTimeout(3000, () => {
+        req.destroy();
+        reject(new Error('DevTools HTTP timeout'));
+      });
     });
   }
 
@@ -102,21 +115,23 @@ export class CdpClient {
   }
 
   private async attachExistingPageTargets(): Promise<void> {
-    const result = await this.send('Target.getTargets', {}) as { targetInfos?: CdpTargetInfo[] };
+    const result = (await this.send('Target.getTargets', {})) as { targetInfos?: CdpTargetInfo[] };
     const targets = result.targetInfos ?? [];
     for (const target of targets) {
       if (target.type !== 'page') continue;
       try {
-        const attached = await this.send('Target.attachToTarget', {
+        const attached = (await this.send('Target.attachToTarget', {
           targetId: target.targetId,
           flatten: true,
-        }) as { sessionId?: string };
+        })) as { sessionId?: string };
         const sessionId = attached.sessionId;
         if (!sessionId) continue;
         this.failureWatcher?.attach(sessionId, target.targetId);
         await this.applyFingerprint(sessionId);
         if (target.url && !target.url.startsWith('chrome://') && !target.url.startsWith('devtools://')) {
-          await this.send('Page.reload', { ignoreCache: true }, sessionId).catch(() => { /* best-effort */ });
+          await this.send('Page.reload', { ignoreCache: true }, sessionId).catch(() => {
+            /* best-effort */
+          });
         }
       } catch {
         // best-effort attach for already-open pages
@@ -137,20 +152,29 @@ export class CdpClient {
         }
       }
     } else if (msg.method === 'Target.attachedToTarget') {
-      const { sessionId, targetInfo } = msg.params as { sessionId: string; targetInfo: { type: string; targetId: string } };
+      const { sessionId, targetInfo } = msg.params as {
+        sessionId: string;
+        targetInfo: { type: string; targetId: string };
+      };
       if (targetInfo?.type === 'page' && !this.pageSessions.includes(sessionId)) {
         this.pageSessions.push(sessionId);
       }
       if (targetInfo?.type === 'page') this.failureWatcher?.attach(sessionId, targetInfo.targetId);
       // Apply fingerprint to newly attached target
-      this.applyFingerprint(sessionId).catch(() => { /* best-effort */ });
+      this.applyFingerprint(sessionId).catch(() => {
+        /* best-effort */
+      });
     } else if (msg.method === 'Target.detachedFromTarget') {
       const { sessionId } = msg.params as { sessionId: string };
-      this.pageSessions = this.pageSessions.filter(s => s !== sessionId);
+      this.pageSessions = this.pageSessions.filter((s) => s !== sessionId);
       this.fingerprintedSessions.delete(sessionId);
       this.failureWatcher?.detach(sessionId);
     } else if (msg.method) {
-      this.failureWatcher?.handleEvent(msg.method, (msg.params ?? {}) as Record<string, unknown>, msg.sessionId);
+      this.failureWatcher?.handleEvent(
+        msg.method,
+        (msg.params ?? {}) as Record<string, unknown>,
+        msg.sessionId,
+      );
     }
   }
 
@@ -181,15 +205,22 @@ export class CdpClient {
 
     const fp = this.fingerprint;
     const send = (method: string, params: unknown) =>
-      this.send(method, params, sessionId).catch(() => { /* best-effort */ });
+      this.send(method, params, sessionId).catch(() => {
+        /* best-effort */
+      });
     const scriptSource = buildFingerprintScript(fp, this.userAgent);
 
     // Map navigator.platform → userAgentData.platform
-    const uaDataPlatform = fp.platform === 'Win32'    ? 'Windows'
-      : fp.platform === 'MacIntel'                    ? 'macOS'
-      : fp.platform === 'iPhone'                      ? 'iOS'
-      : fp.platform?.startsWith('Linux')              ? 'Linux'
-      : 'Windows';
+    const uaDataPlatform =
+      fp.platform === 'Win32'
+        ? 'Windows'
+        : fp.platform === 'MacIntel'
+          ? 'macOS'
+          : fp.platform === 'iPhone'
+            ? 'iOS'
+            : fp.platform?.startsWith('Linux')
+              ? 'Linux'
+              : 'Windows';
     const uaDataPlatformVersion = getPlatformVersionForUserAgentData(fp.platform);
     const isMobile = fp.maxTouchPoints > 0;
 
@@ -201,24 +232,24 @@ export class CdpClient {
       acceptLanguage: fp.language,
       platform: fp.platform ?? 'Win32',
       userAgentMetadata: {
-        platform:        uaDataPlatform,
+        platform: uaDataPlatform,
         platformVersion: uaDataPlatformVersion,
-        architecture:    fp.architecture ?? 'x86',
-        model:           '',
-        mobile:          isMobile,
-        bitness:         '64',
-        wow64:           false,
+        architecture: fp.architecture ?? 'x86',
+        model: '',
+        mobile: isMobile,
+        bitness: '64',
+        wow64: false,
       },
     });
     // 通过 CDP 在浏览器层覆盖 screen.width / screen.height / devicePixelRatio
     // dontSetVisibleSize:true 保证不改变 Electron 窗口实际尺寸
     await send('Emulation.setDeviceMetricsOverride', {
-      width:             fp.screenWidth,
-      height:            fp.screenHeight,
+      width: fp.screenWidth,
+      height: fp.screenHeight,
       deviceScaleFactor: fp.devicePixelRatio ?? 1,
-      mobile:            isMobile,
-      screenWidth:       fp.screenWidth,
-      screenHeight:      fp.screenHeight,
+      mobile: isMobile,
+      screenWidth: fp.screenWidth,
+      screenHeight: fp.screenHeight,
       dontSetVisibleSize: true,
     });
     await send('Emulation.setTimezoneOverride', { timezoneId: fp.timezone });
@@ -240,29 +271,36 @@ export class CdpClient {
     });
 
     if (sessionId) {
-      await send('Runtime.runIfWaitingForDebugger', {}).catch(() => { /* best-effort */ });
+      await send('Runtime.runIfWaitingForDebugger', {}).catch(() => {
+        /* best-effort */
+      });
     }
   }
 
   async runScript(expression: string): Promise<{ result: unknown; exceptionMessage?: string }> {
     const sessionId = this.pageSessions[this.pageSessions.length - 1];
     if (!sessionId) {
-      throw new Error('没有可用的页面会话，请确认 Chrome 已打开页面');
+      throw new Error(tr('没有可用的页面会话，请确认 Chrome 已打开页面'));
     }
-    const raw = await this.send('Runtime.evaluate', {
-      expression,
-      returnByValue: true,
-      awaitPromise: true,
-      userGesture: true,
-    }, sessionId) as {
+    const raw = (await this.send(
+      'Runtime.evaluate',
+      {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+        userGesture: true,
+      },
+      sessionId,
+    )) as {
       result: { type: string; value?: unknown; description?: string };
       exceptionDetails?: { text: string; exception?: { description?: string } };
     };
 
     if (raw.exceptionDetails) {
-      const msg = raw.exceptionDetails.exception?.description
-        ?? raw.exceptionDetails.text
-        ?? 'Script threw an exception';
+      const msg =
+        raw.exceptionDetails.exception?.description ??
+        raw.exceptionDetails.text ??
+        'Script threw an exception';
       throw new Error(msg);
     }
 
@@ -270,7 +308,7 @@ export class CdpClient {
   }
 
   close(): void {
-    this.pending.forEach(p => {
+    this.pending.forEach((p) => {
       clearTimeout(p.timer);
       p.reject(new Error('Client closed'));
     });

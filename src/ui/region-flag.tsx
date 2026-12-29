@@ -1,6 +1,9 @@
+import { tr } from '../shared/i18n';
 import { Fragment, useState } from 'react';
 import {
   flagCodes,
+  cityLabel,
+  areaLabel,
   flagAssetCode,
   countryLabel,
   hintSource,
@@ -65,10 +68,10 @@ export function NodeCity({ hint, type }: { hint?: Suggestion; type?: string }) {
   const needsReview = hint.kind === 'conflict' || hint.kind === 'multiple';
   const title = [
     regionLabel(place),
-    place.area,
+    areaLabel(place),
     place.timezone,
     hintSource(hint),
-    needsReview ? '请核对目标地点' : '',
+    needsReview ? tr('请核对目标地点') : '',
     type?.toUpperCase(),
   ]
     .filter(Boolean)
@@ -76,11 +79,11 @@ export function NodeCity({ hint, type }: { hint?: Suggestion; type?: string }) {
   return (
     <span className={'city-chip' + (type ? ' picker-type' : '')} title={title}>
       <Flag cc={place.cc} />
-      <span className="cut">{place.city}</span>
+      <span className="cut">{cityLabel(place)}</span>
       {needsReview ? (
-        <TriangleAlert className="city-check" aria-label="待确认" size={12} />
+        <TriangleAlert className="city-check" aria-label={tr('待确认')} size={12} />
       ) : hint.source === 'custom' ? (
-        <Pin className="city-pin" aria-label="手动指定" size={12} />
+        <Pin className="city-pin" aria-label={tr('手动指定')} size={12} />
       ) : null}
     </span>
   );

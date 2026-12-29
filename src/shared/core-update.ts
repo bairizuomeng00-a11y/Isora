@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { GithubNetworkError } from './github';
 export const startupRetry = 60 * 1000;
 export const interval = 3 * 24 * 60 * 60 * 1000;
@@ -61,7 +62,7 @@ export class UpdateMonitor {
     this.pending = Promise.resolve()
       .then(this.fetch)
       .then((r) => {
-        if (!stableVersion(r.version)) throw Error('无法识别 Mihomo 稳定版本');
+        if (!stableVersion(r.version)) throw Error(tr('无法识别 Mihomo 稳定版本'));
         this.state = { version: r.version, checkedAt: Date.now(), checking: false };
         this.usedQuickRetry = false;
         this.due = Date.now() + interval;

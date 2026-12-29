@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n';
 import { session, net, type Session } from 'electron';
 import { githubProxy, isGithubUrl, mihomoLatest, GithubNetworkError } from '../shared/github';
 
@@ -42,7 +43,7 @@ async function viaProxy<T>(request: (s: Session) => Promise<T>, attempts = 2): P
 }
 
 export async function githubFetch(url: string, userAgent: string, accept: string, timeout: number) {
-  if (!isGithubUrl(url)) throw Error('无效的 GitHub 地址');
+  if (!isGithubUrl(url)) throw Error(tr('无效的 GitHub 地址'));
   return viaProxy((s) =>
     s.fetch(url, {
       credentials: 'omit',

@@ -1,10 +1,31 @@
+import { tr } from '../shared/i18n';
 export const LANGUAGE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
-  { value: 'zh-CN', label: '简体中文 (zh-CN)' },
-  { value: 'zh-TW', label: '繁體中文 (zh-TW)' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
+  {
+    value: 'zh-CN',
+    get label() {
+      return tr('简体中文 (zh-CN)');
+    },
+  },
+  {
+    value: 'zh-TW',
+    get label() {
+      return tr('繁體中文 (zh-TW)');
+    },
+  },
   { value: 'en-US', label: 'English US (en-US)' },
   { value: 'en-GB', label: 'English UK (en-GB)' },
-  { value: 'ja', label: '日本語 (ja)' },
+  {
+    value: 'ja',
+    get label() {
+      return tr('日本語 (ja)');
+    },
+  },
   { value: 'ko', label: '한국어 (ko)' },
   { value: 'fr-FR', label: 'Français (fr-FR)' },
   { value: 'de-DE', label: 'Deutsch (de-DE)' },
@@ -15,7 +36,12 @@ export const LANGUAGE_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export const UA_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
   {
     value:
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36',
@@ -57,7 +83,12 @@ export const UA_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export const SCREEN_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
   // 桌面
   { value: '1920x1080', label: '1920×1080 (Full HD)' },
   { value: '2560x1440', label: '2560×1440 (2K)' },
@@ -73,21 +104,66 @@ export const SCREEN_OPTIONS: Array<{ value: string; label: string }> = [
   { value: '390x844', label: '390×844 (iPhone 14)' },
   { value: '384x824', label: '384×824 (Samsung Galaxy S25)' },
   { value: '412x915', label: '412×915 (Google Pixel 9)' },
-  { value: '360x800', label: '360×800 (Android 通用)' },
+  {
+    value: '360x800',
+    get label() {
+      return tr('360×800 (Android 通用)');
+    },
+  },
 ];
 
 export const HARDWARE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
-  { value: '2', label: '2 核' },
-  { value: '4', label: '4 核' },
-  { value: '6', label: '6 核' },
-  { value: '8', label: '8 核' },
-  { value: '12', label: '12 核' },
-  { value: '16', label: '16 核' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
+  {
+    value: '2',
+    get label() {
+      return tr('2 核');
+    },
+  },
+  {
+    value: '4',
+    get label() {
+      return tr('4 核');
+    },
+  },
+  {
+    value: '6',
+    get label() {
+      return tr('6 核');
+    },
+  },
+  {
+    value: '8',
+    get label() {
+      return tr('8 核');
+    },
+  },
+  {
+    value: '12',
+    get label() {
+      return tr('12 核');
+    },
+  },
+  {
+    value: '16',
+    get label() {
+      return tr('16 核');
+    },
+  },
 ];
 
 export const MEMORY_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
   { value: '2', label: '2 GB' },
   { value: '4', label: '4 GB' },
   { value: '8', label: '8 GB' },
@@ -96,7 +172,12 @@ export const MEMORY_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export const REFRESH_RATE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
   { value: '60', label: '60 Hz' },
   { value: '90', label: '90 Hz' },
   { value: '120', label: '120 Hz' },
@@ -106,7 +187,12 @@ export const REFRESH_RATE_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export const PLATFORM_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
   { value: 'Win32', label: 'Win32 (Windows)' },
   { value: 'MacIntel', label: 'MacIntel (macOS)' },
   { value: 'Linux x86_64', label: 'Linux x86_64' },
@@ -115,29 +201,84 @@ export const PLATFORM_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export const ARCH_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
-  { value: 'x86', label: 'x86 (Intel/AMD 64位)' },
-  { value: 'arm', label: 'arm (Apple/移动端)' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
+  {
+    value: 'x86',
+    get label() {
+      return tr('x86 (Intel/AMD 64位)');
+    },
+  },
+  {
+    value: 'arm',
+    get label() {
+      return tr('arm (Apple/移动端)');
+    },
+  },
 ];
 
 export const TOUCH_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
-  { value: '0', label: '0 (无触屏)' },
-  { value: '5', label: '5 (标准触屏)' },
-  { value: '10', label: '10 (多点触控)' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
+  {
+    value: '0',
+    get label() {
+      return tr('0 (无触屏)');
+    },
+  },
+  {
+    value: '5',
+    get label() {
+      return tr('5 (标准触屏)');
+    },
+  },
+  {
+    value: '10',
+    get label() {
+      return tr('10 (多点触控)');
+    },
+  },
 ];
 
 export const DPR_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
-  { value: '1', label: '1× (标准)' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
+  {
+    value: '1',
+    get label() {
+      return tr('1× (标准)');
+    },
+  },
   { value: '1.25', label: '1.25×' },
   { value: '1.5', label: '1.5×' },
   { value: '2', label: '2× (Retina)' },
-  { value: '3', label: '3× (旗舰手机)' },
+  {
+    value: '3',
+    get label() {
+      return tr('3× (旗舰手机)');
+    },
+  },
 ];
 
 export const NETWORK_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
   { value: '4g', label: '4G' },
   { value: '3g', label: '3G' },
   { value: '2g', label: '2G' },
@@ -145,13 +286,33 @@ export const NETWORK_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export const CHARGING_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
-  { value: 'true', label: '⚡ 充电中' },
-  { value: 'false', label: '🔋 使用电池' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
+  {
+    value: 'true',
+    get label() {
+      return tr('⚡ 充电中');
+    },
+  },
+  {
+    value: 'false',
+    get label() {
+      return tr('🔋 使用电池');
+    },
+  },
 ];
 
 export const BATTERY_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: '随机' },
+  {
+    value: '',
+    get label() {
+      return tr('随机');
+    },
+  },
   { value: '0.2', label: '20%' },
   { value: '0.4', label: '40%' },
   { value: '0.6', label: '60%' },
@@ -177,7 +338,12 @@ interface QuickPreset {
 }
 
 export const DEVICE_PRESETS: Array<{ value: string; label: string } & QuickPreset> = [
-  { value: '', label: '选择设备模板' },
+  {
+    value: '',
+    get label() {
+      return tr('选择设备模板');
+    },
+  },
   {
     value: 'win_fhd',
     label: '🖥️ Windows PC (1080p)',
