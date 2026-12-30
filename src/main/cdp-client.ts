@@ -1,8 +1,9 @@
+import { autoAttachChildren, localeSetup, setChildLocale, workerTypes } from './web-locale-runtime';
 import { tr } from '../shared/i18n';
 import WebSocket from 'ws';
 import http from 'node:http';
 import type { FingerprintConfig } from '../types';
-import { buildFingerprintScript, getPlatformVersionForUserAgentData } from './fingerprint';
+import { buildFingerprintScript } from './fingerprint';
 import { ProxyFailureWatcher, type WatcherHooks } from './proxy-guard/failure-watcher';
 
 interface CdpMessage {
@@ -31,7 +32,8 @@ export class CdpClient {
   private cmdId = 0;
   private pending = new Map<number, PendingCmd>();
   private pageSessions: string[] = [];
-  private fingerprintedSessions = new Set<string>();
+  private pages = new Map<string, { id: string; ready: Promise<void> }>();
+  private workers = new Map<string, CdpTargetInfo>();
   private failureWatcher: ProxyFailureWatcher | null;
 
   constructor(
@@ -48,13 +50,13 @@ export class CdpClient {
       : null;
   }
 
-  async connect(): Promise<void> {
+  async connect(homePage?: string): Promise<void> {
     const url = await this.getWebSocketUrl();
     return new Promise((resolve, reject) => {
       this.ws = new WebSocket(url);
       this.ws.on('open', async () => {
         try {
-          await this.startSession();
+          await this.startSession(homePage);
           resolve();
         } catch (e) {
           reject(e);
@@ -102,41 +104,73 @@ export class CdpClient {
     });
   }
 
-  private async startSession(): Promise<void> {
-    // Enable Target auto-attach to intercept new pages
+  private async startSession(homePage?: string): Promise<void> {
     await this.send('Target.setAutoAttach', {
       autoAttach: true,
       waitForDebuggerOnStart: true,
       flatten: true,
+      filter: [{ type: 'page' }, { type: 'service_worker' }, { type: 'shared_worker' }],
     });
-
-    // Attach to existing pages and apply fingerprint immediately.
-    await this.attachExistingPageTargets();
-  }
-
-  private async attachExistingPageTargets(): Promise<void> {
+    // Auto-attachment can arrive before getTargets. Use the same promise for
+    // both paths, so a caller can navigate only once the tab is initialized.
     const result = (await this.send('Target.getTargets', {})) as { targetInfos?: CdpTargetInfo[] };
-    const targets = result.targetInfos ?? [];
+    const targets = (result.targetInfos || []).filter(
+      (t) => t.type === 'page' && !/^(?:chrome-extension|devtools):/.test(t.url || ''),
+    );
     for (const target of targets) {
-      if (target.type !== 'page') continue;
-      try {
-        const attached = (await this.send('Target.attachToTarget', {
+      let page = this.pages.get(target.targetId);
+      if (!page) {
+        const { sessionId } = (await this.send('Target.attachToTarget', {
           targetId: target.targetId,
           flatten: true,
-        })) as { sessionId?: string };
-        const sessionId = attached.sessionId;
-        if (!sessionId) continue;
-        this.failureWatcher?.attach(sessionId, target.targetId);
-        await this.applyFingerprint(sessionId);
-        if (target.url && !target.url.startsWith('chrome://') && !target.url.startsWith('devtools://')) {
-          await this.send('Page.reload', { ignoreCache: true }, sessionId).catch(() => {
-            /* best-effort */
-          });
-        }
-      } catch {
-        // best-effort attach for already-open pages
+        })) as { sessionId: string };
+        page = this.trackPage(target, sessionId);
+      }
+      await page.ready;
+    }
+    if (homePage && /^https?:\/\//i.test(homePage)) {
+      const blank = targets.find((t) => t.url === 'about:blank');
+      const page = blank && this.pages.get(blank.targetId);
+      if (page) {
+        // Leave any page the user has already opened untouched.
+        const info = (await this.send('Target.getTargetInfo', { targetId: blank.targetId })) as {
+          targetInfo: CdpTargetInfo;
+        };
+        if (info.targetInfo.url === 'about:blank')
+          await this.send('Page.navigate', { url: homePage }, page.id);
       }
     }
+  }
+
+  private trackPage(target: CdpTargetInfo, sessionId: string) {
+    const current = this.pages.get(target.targetId);
+    if (current) {
+      if (current.id !== sessionId) {
+        void this.send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
+        void this.send('Target.detachFromTarget', { sessionId }).catch(() => {});
+      }
+      return current;
+    }
+    this.pageSessions.push(sessionId);
+    this.failureWatcher?.attach(sessionId, target.targetId);
+    const ready = this.applyFingerprint(sessionId).finally(async () => {
+      await this.send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
+    });
+    void ready.catch(() => {
+      /* target may close while initializing */
+    });
+    const page = { id: sessionId, ready };
+    this.pages.set(target.targetId, page);
+    return page;
+  }
+
+  private configureChild(target: CdpTargetInfo, sessionId: string) {
+    return setChildLocale(
+      (m, p, id) => this.send(m, p, id),
+      target,
+      sessionId,
+      localeSetup(this.fingerprint, this.userAgent),
+    );
   }
 
   private handleMessage(msg: CdpMessage): void {
@@ -151,23 +185,30 @@ export class CdpClient {
           pending.resolve(msg.result);
         }
       }
+    } else if (msg.method === 'Inspector.targetReloadedAfterCrash' && msg.sessionId) {
+      const target = this.workers.get(msg.sessionId);
+      if (target) void this.configureChild(target, msg.sessionId);
     } else if (msg.method === 'Target.attachedToTarget') {
-      const { sessionId, targetInfo } = msg.params as {
-        sessionId: string;
-        targetInfo: { type: string; targetId: string };
-      };
-      if (targetInfo?.type === 'page' && !this.pageSessions.includes(sessionId)) {
-        this.pageSessions.push(sessionId);
+      const { sessionId, targetInfo } = msg.params as { sessionId: string; targetInfo: CdpTargetInfo };
+      if (targetInfo?.type === 'page' && !/^(?:chrome-extension|devtools):/.test(targetInfo.url || '')) {
+        this.trackPage(targetInfo, sessionId);
+      } else if (workerTypes.has(targetInfo?.type) || targetInfo?.type === 'iframe') {
+        if (
+          (targetInfo.type === 'shared_worker' || targetInfo.type === 'service_worker') &&
+          !/^(?:chrome(?:-extension)?|devtools):/.test(targetInfo.url || '')
+        ) {
+          this.workers.set(sessionId, targetInfo);
+          void this.send('Inspector.enable', {}, sessionId).catch(() => {});
+        }
+        void this.configureChild(targetInfo, sessionId);
+      } else {
+        void this.send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
       }
-      if (targetInfo?.type === 'page') this.failureWatcher?.attach(sessionId, targetInfo.targetId);
-      // Apply fingerprint to newly attached target
-      this.applyFingerprint(sessionId).catch(() => {
-        /* best-effort */
-      });
     } else if (msg.method === 'Target.detachedFromTarget') {
       const { sessionId } = msg.params as { sessionId: string };
       this.pageSessions = this.pageSessions.filter((s) => s !== sessionId);
-      this.fingerprintedSessions.delete(sessionId);
+      this.workers.delete(sessionId);
+      for (const [targetId, page] of this.pages) if (page.id === sessionId) this.pages.delete(targetId);
       this.failureWatcher?.detach(sessionId);
     } else if (msg.method) {
       this.failureWatcher?.handleEvent(
@@ -195,51 +236,26 @@ export class CdpClient {
     });
   }
 
-  private async applyFingerprint(sessionId: string | undefined): Promise<void> {
-    if (sessionId && this.fingerprintedSessions.has(sessionId)) {
-      return;
-    }
-    if (sessionId) {
-      this.fingerprintedSessions.add(sessionId);
-    }
-
+  private async applyFingerprint(sessionId: string): Promise<void> {
     const fp = this.fingerprint;
     const send = (method: string, params: unknown) =>
       this.send(method, params, sessionId).catch(() => {
         /* best-effort */
       });
-    const scriptSource = buildFingerprintScript(fp, this.userAgent);
+    const locales = localeSetup(fp, this.userAgent);
+    const scriptSource = locales.formats + buildFingerprintScript(fp, this.userAgent);
 
-    // Map navigator.platform → userAgentData.platform
-    const uaDataPlatform =
-      fp.platform === 'Win32'
-        ? 'Windows'
-        : fp.platform === 'MacIntel'
-          ? 'macOS'
-          : fp.platform === 'iPhone'
-            ? 'iOS'
-            : fp.platform?.startsWith('Linux')
-              ? 'Linux'
-              : 'Windows';
-    const uaDataPlatformVersion = getPlatformVersionForUserAgentData(fp.platform);
-    const isMobile = fp.maxTouchPoints > 0;
-
+    const isMobile = locales.userAgentMetadata.mobile;
     await send('Runtime.enable', {});
     await send('Page.enable', {});
     await send('Network.enable', {});
+    await send('Emulation.setLocaleOverride', { locale: locales.preferences.language });
+    await send('Target.setAutoAttach', autoAttachChildren);
     await send('Emulation.setUserAgentOverride', {
       userAgent: this.userAgent,
-      acceptLanguage: fp.language,
+      acceptLanguage: locales.preferences.language,
       platform: fp.platform ?? 'Win32',
-      userAgentMetadata: {
-        platform: uaDataPlatform,
-        platformVersion: uaDataPlatformVersion,
-        architecture: fp.architecture ?? 'x86',
-        model: '',
-        mobile: isMobile,
-        bitness: '64',
-        wow64: false,
-      },
+      userAgentMetadata: locales.userAgentMetadata,
     });
     // 通过 CDP 在浏览器层覆盖 screen.width / screen.height / devicePixelRatio
     // dontSetVisibleSize:true 保证不改变 Electron 窗口实际尺寸
@@ -259,22 +275,12 @@ export class CdpClient {
       accuracy: 10,
     });
     await send('Network.setExtraHTTPHeaders', {
-      headers: { 'Accept-Language': fp.language },
+      headers: { 'Accept-Language': locales.preferences.language },
     });
     await send('Page.addScriptToEvaluateOnNewDocument', {
       source: scriptSource,
+      runImmediately: true,
     });
-    await send('Runtime.evaluate', {
-      expression: scriptSource,
-      returnByValue: true,
-      awaitPromise: false,
-    });
-
-    if (sessionId) {
-      await send('Runtime.runIfWaitingForDebugger', {}).catch(() => {
-        /* best-effort */
-      });
-    }
   }
 
   async runScript(expression: string): Promise<{ result: unknown; exceptionMessage?: string }> {
@@ -313,6 +319,9 @@ export class CdpClient {
       p.reject(new Error('Client closed'));
     });
     this.pending.clear();
+    this.pages.clear();
+    this.workers.clear();
+    this.pageSessions = [];
     this.ws?.close();
     this.ws = null;
   }

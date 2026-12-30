@@ -9,16 +9,23 @@ if [[ -z "${ELECTRON_BIN:-}" ]]; then
   fi
   ELECTRON_BIN="$PWD/.runtime/engine/Electron.app/Contents/MacOS/Electron"
 fi
+mkdir -p .test
+worker_runner="$PWD/.test/worker-runner"
+xcrun clang -DISORA_TEST_LAUNCH -O2 -Wall -Wextra -Werror tools/worker-pipes.c -o "$worker_runner"
 run_qa() {
   local tag="$1"
   shift
   local output=".test/$tag.log"
   mkdir -p .test
-  env "$@" "$ELECTRON_BIN" tests/local.cjs 2>&1 | tee "$output"
+  env "$@" "$worker_runner" "$ELECTRON_BIN" tests/local.cjs 2>&1 | tee "$output"
   grep -q '^PASS' "$output"
   if grep -qE '^(FAILED|TIMEOUT)|UnhandledPromiseRejectionWarning:|AssertionError \[ERR_ASSERTION\]' "$output"; then exit 1; fi
 }
 key=$(uuidgen)
+run_qa "$key-web-locale" "ISORA_SET=$key-web" ISORA_WEB_LOCALE=1
+run_qa "$key-web-reread" "ISORA_SET=$key-web" ISORA_WEB_LOCALE=1 ISORA_STAGE=read ISORA_LOCALE_EDIT=1 ISORA_LOCALE_STRESS=1
+run_qa "$key-web-network" "ISORA_SET=$key-net" ISORA_WEB_LOCALE=network
+run_qa "$key-web-editor" "ISORA_SET=$key-web-ui" ISORA_WEB_LOCALE=ui
 run_qa "$key-language" "ISORA_SET=$key-language" ISORA_LOCALE=write
 run_qa "$key-language-reopen" "ISORA_SET=$key-language" ISORA_LOCALE=read
 run_qa "$key-write" "ISORA_SET=$key-data"

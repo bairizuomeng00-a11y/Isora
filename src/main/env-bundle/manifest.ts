@@ -1,4 +1,5 @@
 import { tr } from '../../shared/i18n';
+import { canonicalTag, invalidLocaleKey, localeKeys, localePreferences } from '../../shared/web-locale';
 import compatibility from '../../shared/compatibility.json';
 // 环境导入/导出包（.isora）的清单格式与校验
 // 清单来自外部文件，属于不可信输入：只保留已知字段，逐项校验类型与长度
@@ -110,6 +111,11 @@ function parseFingerprint(raw: unknown, where: string): FingerprintConfig {
     if (typeof o['batteryCharging'] !== 'boolean') fail(`${where}.batteryCharging`, tr('应为布尔值'));
     fp['batteryCharging'] = o['batteryCharging'];
   }
+  if (fp.language && !canonicalTag(fp.language)) fail(where + '.language', tr('语言代码无效'));
+  const invalid = invalidLocaleKey(o);
+  if (invalid) fail(where + '.' + invalid, tr('请检查语言代码和备用语言列表'));
+  const preferred = localePreferences(o);
+  for (const key of localeKeys) if (preferred[key] !== undefined) fp[key] = preferred[key];
   return fp as unknown as FingerprintConfig;
 }
 

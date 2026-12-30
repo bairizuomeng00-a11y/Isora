@@ -130,6 +130,17 @@ module.exports = async function localeTest({
           }
           for (const e of document.querySelectorAll('body *:not(option):not(script):not(style)')) {
             if (!e.getClientRects().length) continue;
+            // A localized date is sample data. Verify it in the selected locale;
+            // all static UI copy must still match the UI language.
+            if (e.matches('.locale-option small[data-example="date"][lang]')) {
+              const expected = new Intl.DateTimeFormat(e.lang, {
+                dateStyle: 'medium',
+                timeZone: 'UTC',
+              }).format(new Date(Date.UTC(2026, 10, 23)));
+              if (e.title !== expected || e.textContent !== expected)
+                labels.push('Incorrect locale sample');
+              continue;
+            }
             const entries = [
               e.getAttribute('title'),
               e.getAttribute('placeholder'),

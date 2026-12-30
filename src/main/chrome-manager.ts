@@ -1,3 +1,4 @@
+import { webLocales } from '../shared/web-locale';
 import { tr } from '../shared/i18n';
 import { spawn, ChildProcess } from 'node:child_process';
 import net from 'node:net';
@@ -292,6 +293,8 @@ export async function launchEnv(
     '--remote-debugging-address=127.0.0.1',
     `--user-data-dir=${userDataDir}`,
     '--no-first-run',
+    '--lang=' + webLocales(env.fingerprint).language,
+    '--accept-lang=' + webLocales(env.fingerprint).language,
     '--no-default-browser-check',
     '--disable-background-networking',
     '--disable-sync',
@@ -307,7 +310,8 @@ export async function launchEnv(
   }
 
   if (homePage && /^https?:\/\//i.test(homePage)) {
-    args.push(homePage);
+    // Do not issue a first web request before per-container preferences are ready.
+    args.push('about:blank');
   }
 
   const chromeProcess = spawn(chromePath, args, { detached: false, stdio: 'ignore' });
@@ -358,8 +362,12 @@ export async function launchEnv(
         env.userAgent,
         proxy.line ? createFailureHooks(env, proxy.line.mode) : undefined,
       );
-      return client.connect().then(() => {
-        instance.cdpClient = client;
+      if (running.get(env.id) !== instance) return;
+      instance.cdpClient = client;
+      return client.connect(homePage).catch((error) => {
+        client.close();
+        instance.cdpClient = null;
+        throw error;
       });
     })
     .catch((e: Error) => {

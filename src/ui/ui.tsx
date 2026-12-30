@@ -491,6 +491,7 @@ function App() {
     loaded,
     version: info.version,
     engine: info.engine,
+    sharedStartupReady: info.sharedStartupReady,
     release: info.release,
     toast,
     fail,

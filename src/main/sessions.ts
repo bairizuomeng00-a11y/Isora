@@ -1,3 +1,4 @@
+import { webLocales } from '../shared/web-locale';
 import { listSeparator, tr } from '../shared/i18n';
 import {
   app,
@@ -356,7 +357,7 @@ export async function prepareSession(env: any, proxyServer?: string) {
   );
   ses.setUserAgent(
     env.userAgent || session.defaultSession.getUserAgent(),
-    env.fingerprint?.language || 'zh-CN',
+    webLocales(env.fingerprint || {}).language,
   );
   available.add(id);
   await syncExtensions(id, ses);

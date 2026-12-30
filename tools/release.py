@@ -24,7 +24,7 @@ INCLUDE = {
     "assets": {".jpg", ".png", ".svg", ".gz"},
     "notices": {".txt"},
     "tests": {".js", ".cjs", ".html", ".mjs", ".json", ".png"},
-    "tools": {".mjs", ".swift", ".py", ".sh"},
+    "tools": {".mjs", ".swift", ".py", ".sh", ".c"},
 }
 IGNORE = {".DS_Store", "__pycache__"}
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
@@ -111,9 +111,16 @@ def check_app(app):
               "Packaged notice does not match: " + local)
     check(b"LicenseRef-MITNC-1.0" in (ROOT / "LICENSE").read_bytes(), "Check license version")
     check(b"SEE LICENSE IN LICENSE" in (ROOT / "package.json").read_bytes(), "Check npm license")
-    for language, expected in (("en", "Isora"), ("zh_CN", "屿间")):
+    check(info["CFBundleDisplayName"] == app.stem, "Bundle filename and base display name must match")
+    check(info.get("LSHasLocalizedDisplayName") is True, "Missing localized name declaration")
+    terms = {term.strip() for term in info.get("MDItemKeywords", "").split(",")}
+    check({"屿", "屿间", "Isora", "Yujian"}.issubset(terms), "Missing Spotlight search terms")
+    for language in ("en", "zh_CN", "zh", "zh-Hans", "zh-Hant"):
+        expected = "Isora" if language == "en" else "屿间"
         labels = plistlib.loads((resources / (language + ".lproj/InfoPlist.strings")).read_bytes())
-        check(labels["CFBundleDisplayName"] == expected, "Localized app name mismatch")
+        check(labels["CFBundleDisplayName"] == labels["CFBundleName"] == expected,
+              "Localized app name mismatch")
+        check(labels.get("MDItemKeywords") == info["MDItemKeywords"], "Localized search terms mismatch")
         for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSLocationUsageDescription",
                     "NSAudioCaptureUsageDescription", "NSBluetoothAlwaysUsageDescription",
                     "NSBluetoothPeripheralUsageDescription"):
@@ -154,6 +161,10 @@ def release():
             "适用于 Apple Silicon Mac。下载 [应用包](" + NAME + "-mac-arm64.zip) 或 [完整源码]("
             + NAME + "-source.zip)。[使用指南](GUIDE.md) · [User guide](GUIDE.en.md) · [校验清单](SHA256SUMS.txt)\n\n"
             "在「设置 → 通用 → 界面语言」选择跟随系统、简体中文或 English。\n\n"
+            "修复共享线程首次读取和平台信息不一致的问题。保留自定义 User-Agent。\n\n"
+            "在 macOS 聚焦中可搜索「屿间」、Isora 或 Yujian。\n\n"
+            "Search for 屿间, Isora, or Yujian in Spotlight.\n\n"
+            "Shared workers now load preferences before their first script runs. Built-in user agents follow the selected platform. Custom strings are preserved.\n\n"
             "In Settings → General → App language, choose Follow System, 简体中文 or English.\n\n"
             "随附独立的 Mihomo v1.19.36 程序。[对应源码](https://github.com/MetaCubeX/mihomo/archive/refs/tags/v1.19.36.tar.gz)"
             " · [GPL v3](notices/Mihomo-LICENSE.txt)\n\n"

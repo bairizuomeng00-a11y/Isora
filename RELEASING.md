@@ -8,8 +8,10 @@
 
 ## 在 Apple Silicon Mac 上构建
 
+`tools/worker-pipes.c` 在启动 Chromium 前创建两条仅供主进程使用的匿名管道。共享线程由浏览器按容器上下文暂停和初始化。普通启动不会开放调试端口。`npm run test:desktop` 使用同一段管道初始化代码检查首次读取，直接用未包装的 Electron 启动会退回标签页级处理。
+
 1. 核对 `package.json` 和 `package-lock.json` 中的包名与版本，检查 `src/shared/brand.json` 中的中英文名称。确认应用标识为 `local.isora.browser`。
-2. 准备 Node.js、npm 和 Python 3。在工作目录运行下方命令。GitHub 构建下载经本机 HTTP 代理，默认端口 7897。如果需要其他端口，请先设置 `ISORA_BUILD_PROXY`。离线运行时的准备方法见 README。
+2. 准备 Node.js、npm、Python 3 和 Xcode 命令行工具（含 `xcrun clang`）。在工作目录运行下方命令。GitHub 构建下载经本机 HTTP 代理，默认端口 7897。如果需要其他端口，请先设置 `ISORA_BUILD_PROXY`。离线运行时的准备方法见 README。
 3. 只使用测试资料。确认身份切换、关闭重开、扩展、代理、订阅和明暗主题测试通过。安装包测试会启动和关闭独立的本地测试进程。
 
 ```sh

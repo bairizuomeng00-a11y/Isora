@@ -1,3 +1,6 @@
+import { alignedAgent, presetPlatform } from '../shared/client-platform';
+import { LocaleFields } from './web-locale';
+import { localePreferences, localeDraft, invalidLocaleKey } from '../shared/web-locale';
 import { tr } from '../shared/i18n';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type UIEvent } from 'react';
 import {
@@ -43,7 +46,7 @@ function fieldsFrom(env: any) {
   };
 }
 function actualFp(f: any) {
-  const obj: any = {};
+  const obj: any = { ...localePreferences(localeDraft(f)) };
   for (const k of [
     'timezone',
     'language',
@@ -233,7 +236,12 @@ export function Editor({ data: d }: any) {
   const change = (v: any) => set((s: any) => ({ ...s, ...v }));
   const update = (v: any) => {
     rememberRegion(null);
-    f((s: any) => ({ ...s, ...v, edited: true }));
+    f((s: any) => {
+      const next = { ...s, ...v, edited: true };
+      if (v.platform && !('userAgent' in v) && s.userAgent?.trim())
+        next.userAgent = alignedAgent(s.userAgent, v.platform);
+      return next;
+    });
   };
   const node = a.nodes.find((n: any) => n.id === e.proxyNodeId);
   const options = view.list;
@@ -382,6 +390,17 @@ export function Editor({ data: d }: any) {
     ) {
       page('general');
       a.toast(tr('请填写有效的网页地址'), true);
+      return;
+    }
+    const invalid = invalidLocaleKey(localeDraft(fp));
+    if (invalid) {
+      page('fp');
+      a.toast(tr('请检查语言代码和备用语言列表'), true);
+      requestAnimationFrame(() => {
+        const field = form.current?.querySelector<HTMLInputElement>('[data-locale="' + invalid + '"]');
+        field?.scrollIntoView({ block: 'center' });
+        field?.focus({ preventScroll: true });
+      });
       return;
     }
     const lat = fp.geoLatitude,
@@ -779,6 +798,12 @@ export function Editor({ data: d }: any) {
               resetText={editing ? tr('还原语言') : tr('随机语言')}
               onSelect={(item) => update({ language: item.reset ? initial.language : item.id })}
             />
+            <LocaleFields
+              draft={fp}
+              library={library}
+              update={update}
+              sharedStartupReady={a.sharedStartupReady}
+            />
             <AreaField
               kind="coordinates"
               library={library}
@@ -814,7 +839,10 @@ export function Editor({ data: d }: any) {
               <Select
                 value={P.UA_OPTIONS.some((x) => x.value === fp.userAgent) ? fp.userAgent : 'custom'}
                 items={[...P.UA_OPTIONS, { value: 'custom', label: tr('自定义') }]}
-                set={(v: string) => update({ userAgent: v === 'custom' ? ' ' : v })}
+                set={(v: string) => {
+                  const platform = presetPlatform(v);
+                  update({ userAgent: v === 'custom' ? ' ' : v, ...(platform ? { platform } : {}) });
+                }}
               />
               <textarea
                 rows={2}

@@ -1,6 +1,8 @@
 // Shared TypeScript types between main process and renderer
 
-export interface FingerprintConfig {
+import type { WebLocalePreferences } from './shared/web-locale';
+
+export interface FingerprintConfig extends WebLocalePreferences {
   timezone: string;
   language: string;
   latitude: number;
@@ -175,7 +177,7 @@ export interface EnvRuntime {
 }
 
 /** 创建环境时可手动指定的指纹字段，不填则随机 */
-export interface FingerprintOverride {
+export interface FingerprintOverride extends WebLocalePreferences {
   timezone?: string;
   language?: string;
   geoLatitude?: number;

@@ -8,11 +8,11 @@
 <p align="center">在一个窗口中切换多个账号，分别保留登录状态、标签页和网络设置。</p>
 
 <p align="center">
-  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip"><strong>下载应用</strong></a> ·
+  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.7.1/Isora-1.7.1-mac-arm64.zip"><strong>下载应用</strong></a> ·
   <a href="#安装">安装</a> ·
   <a href="GUIDE.md">使用指南</a> ·
   <a href="#构建">构建</a><br>
-  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.6.0">v1.6.0</a> · <a href="LICENSE">MITNC 1.0</a></sub>
+  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.7.1">v1.7.1</a> · <a href="LICENSE">MITNC 1.0</a></sub>
 </p>
 
 <picture>
@@ -49,6 +49,8 @@
 </picture>
 
 **界面语言**　在「设置 → 通用 → 界面语言」选择「跟随系统」、简体中文或 English。默认跟随 macOS，首选语言为中文时使用简体中文，其他语言使用英文。切换后立即生效，重启后保留。切换界面语言会保留容器的网页语言、时区和已打开的标签页。
+
+**1.7.1 网页偏好**　每个容器可以单独预览日期和数字格式、设置 Web Worker 语言及备用列表，也可以一键恢复推荐。详见[网页格式与后台语言](GUIDE.md#网页格式与后台语言)。
 
 在「设置 → 通用」里还可以选择浅色、深色或跟随系统，以及开启「重新打开上次的标签页」。恢复标签时会重新加载网页，未提交的表单可能丢失，登录过期后仍需重新验证。
 
@@ -98,15 +100,15 @@
 
 ## 安装
 
-1. 在 Apple Silicon Mac 上下载 [Isora 1.6.0 安装包](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip)，用 [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/SHA256SUMS.txt) 核对文件。当前构建采用本机临时签名，未经 Apple 公证。
-2. 解压后将 `Isora.app` 放到 `~/Applications/`。中文环境中 Finder 显示「屿间」。
+1. 在 Apple Silicon Mac 上下载 [Isora 1.7.1 安装包](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.7.1/Isora-1.7.1-mac-arm64.zip)，用 [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.7.1/SHA256SUMS.txt) 核对文件。当前构建采用本机临时签名，未经 Apple 公证。
+2. 解压后将 `Isora.app` 放到 `~/Applications/`。按 <kbd>⌘ 空格</kbd> 打开聚焦，搜索「屿间」、`Isora` 或 `Yujian`。
 3. 首次打开时，「默认空间」已有「个人容器」和「工作容器」。点卡片即可开始浏览，也可以按 <kbd>⌘ N</kbd> 新建容器。
 
 屿间将资料保存在 `~/Library/Application Support/Isora`，不会自动读取其他浏览器的登录资料。各容器分开保存网站数据，仍共享这台 Mac 和应用进程。使用系统网络的容器可能共用同一个公网出口。
 
 ## 构建
 
-在 Apple Silicon Mac 上准备 Node.js 22.12 或更高版本、npm、Python 3.9 或更高版本，以及系统的 `ditto`、`codesign` 和 `curl`。本次构建使用 Node.js 26.8.1。依赖和运行时版本锁定在 `package-lock.json` 和 `tools/fetch.py` 中。
+在 Apple Silicon Mac 上准备 Node.js 22.12 或更高版本、npm、Python 3.9 或更高版本，Xcode 命令行工具（含 `xcrun clang`），以及系统的 `ditto`、`codesign` 和 `curl`。本次构建使用 Node.js 26.8.1。依赖和运行时版本锁定在 `package-lock.json` 和 `tools/fetch.py` 中。
 
 首次构建需在本机提供 HTTP 代理，默认地址为 `127.0.0.1:7897`。可在构建前用 `ISORA_BUILD_PROXY` 指定其他本机 HTTP 代理地址。
 

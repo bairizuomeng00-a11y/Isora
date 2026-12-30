@@ -1,4 +1,6 @@
+import { profileForLaunch } from '../shared/client-platform';
 import { tr, languagePreference } from '../shared/i18n';
+import { canonicalTag, invalidLocaleKey, localePreferences } from '../shared/web-locale';
 import { savedInterface } from './proxy-guard/node-interface';
 import { coreUpdates } from './core-updates';
 import { initializeExtensions } from './sessions';
@@ -34,6 +36,12 @@ import {
   downloadMihomo,
   uninstallMihomo,
 } from './mihomo-manager';
+
+function checkLocales(value: any) {
+  if (value && (invalidLocaleKey(value) || (value.language && !canonicalTag(value.language)))) {
+    throw Error(tr('请检查语言代码和备用语言列表'));
+  }
+}
 
 let statusCb: StatusCallback | null = null;
 
@@ -73,15 +81,16 @@ export function registerHandlers(onSettingsSaved?: (config: AppConfig) => void):
   });
 
   // ── Environments ────────────────────────────────────────
-  trustedHandle('env:list', () => store.listEnvs());
+  trustedHandle('env:list', () => store.listEnvs().map(profileForLaunch));
 
   trustedHandle('env:create', (_e, data: CreateEnvData) => {
+    checkLocales(data.fpOverride);
     const count = Math.max(1, Math.min(data.count ?? 1, 100));
     const created: Environment[] = [];
     const extensions = newProfileExtensions();
     for (let i = 0; i < count; i++) {
       let fingerprint = generateFingerprint();
-      let userAgent = generateUserAgent();
+      let userAgent = generateUserAgent(fingerprint.platform);
 
       if (data.fpOverride && Object.values(data.fpOverride).some((v) => v !== '' && v !== undefined)) {
         const config = store.getConfig();
@@ -123,7 +132,17 @@ export function registerHandlers(onSettingsSaved?: (config: AppConfig) => void):
   trustedHandle('env:update', (_e, id: string, data: Partial<Environment>) => {
     const env = store.getEnv(id);
     if (!env) throw new Error(tr('容器不存在'));
-    return store.saveEnv({ ...env, ...data, id, proxyInterface: savedInterface(data, env) });
+    checkLocales(data.fingerprint);
+    const next = { ...env, ...data, id, proxyInterface: savedInterface(data, env) };
+    if (data.fingerprint) {
+      const fp = data.fingerprint;
+      next.fingerprint = {
+        ...fp,
+        ...localePreferences(fp),
+        language: canonicalTag(fp.language) || env.fingerprint.language,
+      };
+    }
+    return store.saveEnv(data.fingerprint || data.userAgent ? profileForLaunch(next) : next);
   });
 
   trustedHandle('env:delete', async (_e, id: string) => {
@@ -165,10 +184,11 @@ export function registerHandlers(onSettingsSaved?: (config: AppConfig) => void):
   trustedHandle('env:regenerateFP', (_e, id: string) => {
     const env = store.getEnv(id);
     if (!env) throw new Error(tr('容器不存在'));
+    const fingerprint = generateFingerprint();
     return store.saveEnv({
       ...env,
-      userAgent: generateUserAgent(),
-      fingerprint: generateFingerprint(),
+      userAgent: generateUserAgent(fingerprint.platform),
+      fingerprint,
     });
   });
 

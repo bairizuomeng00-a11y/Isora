@@ -1,3 +1,7 @@
+import { sharedStartupReady } from './worker-channel';
+import { profileForLaunch } from '../shared/client-platform';
+import { clientHints, configureWebLocales, stopWebWorkers } from './web-locale-runtime';
+import { webLocales } from '../shared/web-locale';
 import { tr, uiLocale } from '../shared/i18n';
 import {
   app,
@@ -379,8 +383,12 @@ async function apply(t: Tab, s: Container, bootstrap: boolean) {
   if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
   const dbg = wc.debugger;
   const source = buildFingerprintScript(fp, env.userAgent);
+  // Popup contents can already be navigating. Queue all preferences before
+  // yielding to Chromium's first document commit.
+  const locales = configureWebLocales(wc, fp, source);
   const run = (method: string, params: any) => dbg.sendCommand(method, params).catch(() => null);
   await Promise.all([
+    locales,
     run('Emulation.setTimezoneOverride', { timezoneId: fp.timezone }),
     run('Emulation.setGeolocationOverride', {
       latitude: fp.latitude,
@@ -389,10 +397,10 @@ async function apply(t: Tab, s: Container, bootstrap: boolean) {
     }),
     run('Emulation.setUserAgentOverride', {
       userAgent: wc.getUserAgent(),
-      acceptLanguage: fp.language,
+      userAgentMetadata: clientHints(fp),
+      acceptLanguage: webLocales(fp).language,
       platform: fp.platform,
     }),
-    dbg.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source }),
   ]);
 }
 async function visit(s: Container, t: Tab, target: string) {
@@ -440,6 +448,8 @@ function makeTab(s: Container, url = '', activate = true, lazy = false, existing
   const view = new WebContentsView({
     webPreferences: {
       session: s.session,
+      // Renderer-local defaults for new workers. Never change the application language.
+      additionalArguments: ['--lang=' + webLocales(s.env.fingerprint).workerLanguage],
       nodeIntegration: false,
       nodeIntegrationInSubFrames: false,
       nodeIntegrationInWorker: false,
@@ -454,6 +464,8 @@ function makeTab(s: Container, url = '', activate = true, lazy = false, existing
     ...(existing ? { webContents: existing } : {}),
   });
   const wc = view.webContents;
+  // The process switch alone does not set Electron's per-tab WebRTC policy.
+  wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
   const t: Tab = {
     id: randomUUID(),
     wc,
@@ -497,6 +509,7 @@ function makeTab(s: Container, url = '', activate = true, lazy = false, existing
       overrideBrowserWindowOptions: {
         webPreferences: {
           session: s.session,
+          additionalArguments: ['--lang=' + webLocales(s.env.fingerprint).workerLanguage],
           sandbox: true,
           contextIsolation: true,
           nodeIntegration: false,
@@ -679,6 +692,7 @@ export function launchEnv(
   outside = false,
   background = false,
 ) {
+  env = profileForLaunch(env);
   const id = env.id;
   if (pending.has(id)) return pending.get(id)!;
   const job = (async () => {
@@ -819,6 +833,7 @@ export function closeEnv(id: string) {
     s.closed = true;
     clearTimeout(s.timer);
     opened.delete(id);
+    await stopWebWorkers(s.tabs.find((t) => tabAlive(t) && t.wc.debugger.isAttached())?.wc);
     s.tabs.forEach(retire);
     await suspend(id);
     await stopMihomoForEnv(id);
@@ -926,6 +941,7 @@ export function registerSpaces() {
         coreUpdate: coreUpdates.state,
         version: app.getVersion(),
         engine: process.versions.chrome,
+        sharedStartupReady: await sharedStartupReady(),
         release: process.versions.electron,
       };
     if (name === 'nodeInterfaces') return interfaceOptions();

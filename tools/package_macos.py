@@ -18,6 +18,11 @@ IDENT = COMPAT["bundleId"]
 if META["productName"] != BRAND["english"] or not NAME or Path(NAME).name != NAME or NAME in {".", ".."}:
     raise ValueError("Invalid application metadata")
 VERSION = META["version"]
+# Keep filenames and data identifiers stable. macOS reads a comma-delimited
+# keyword string from both the base plist and localized InfoPlist.strings.
+SEARCH_TERMS = ", ".join(dict.fromkeys((
+    BRAND["name"], BRAND["english"], BRAND["name"][0], "Yujian", BRAND["name"] + "浏览器"
+)))
 OUT = Path("release")
 APP = OUT / (NAME + ".app")
 
@@ -119,6 +124,12 @@ def package():
         run("ditto", "-x", "-k", archive, tmp)
         app = tmp / "Electron.app"
         resources = app / "Contents/Resources"
+        # Reserve two anonymous pipes before Electron starts. All helper
+        # executables remain exactly as distributed by Electron.
+        run("xcrun", "clang", "-std=c11", "-D_DARWIN_C_SOURCE", "-Wall", "-Wextra", "-Werror",
+            "-arch", "arm64", "-mmacosx-version-min=13.0", "-O2", "tools/worker-pipes.c",
+            "-F", app / "Contents/Frameworks", "-framework", "Electron Framework",
+            "-Wl,-rpath,@executable_path/../Frameworks", "-o", app / "Contents/MacOS/Electron")
         (resources / "default_app.asar").unlink()
         (resources / "electron.icns").unlink()
         icon(resources / "Isora.icns")
@@ -133,18 +144,24 @@ def package():
         app = rename_app(
             app, NAME, IDENT, CFBundleIconFile="Isora.icns",
             CFBundleDevelopmentRegion="en", ElectronAsarIntegrity=integrity,
+            LSHasLocalizedDisplayName=True, MDItemKeywords=SEARCH_TERMS,
             LSApplicationCategoryType="public.app-category.productivity",
             **DESCRIPTIONS["en"],
             NSHumanReadableCopyright=f"{BRAND['name']} · {BRAND['english']} © 2026 Isora contributors · MITNC-1.0 · Upstream © 2026 taills (MIT)")
         # macOS localizes an unrenamed bundle by matching the base display name to its filename.
         resources = app / "Contents/Resources"
+        # Electron supplies region folders. macOS may choose a script or a
+        # language without a region for the application name.
+        for locale in ("zh", "zh-Hans", "zh-Hant"):
+            (resources / (locale + ".lproj")).mkdir(exist_ok=True)
         languages = list(resources.glob("*.lproj"))
         if not {"zh_CN", "en"}.issubset({folder.stem for folder in languages}):
             raise ValueError("Missing locale resources")
         for lang in languages:
             display = BRAND["name"] if lang.stem.startswith("zh") else BRAND["english"]
             localized = DESCRIPTIONS["zh" if lang.stem.startswith("zh") else "en"]
-            labels = {"CFBundleDisplayName": display, "CFBundleName": display, **localized}
+            labels = {"CFBundleDisplayName": display, "CFBundleName": display,
+                      "MDItemKeywords": SEARCH_TERMS, **localized}
             (lang / "InfoPlist.strings").write_bytes(plistlib.dumps(labels, fmt=plistlib.FMT_BINARY))
         run("codesign", "--force", "--deep", "--sign", "-", "--timestamp=none", app)
         run("codesign", "--verify", "--deep", "--strict", "--verbose=1", app)

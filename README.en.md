@@ -8,11 +8,11 @@
 <p align="center">Stay signed in to multiple accounts in one window, each with its own tabs and network settings.</p>
 
 <p align="center">
-  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip"><strong>Download</strong></a> ·
+  <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.7.1/Isora-1.7.1-mac-arm64.zip"><strong>Download</strong></a> ·
   <a href="#install">Install</a> ·
   <a href="GUIDE.en.md">User guide</a> ·
   <a href="#build">Build</a><br>
-  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.6.0">v1.6.0</a> · <a href="LICENSE">MITNC 1.0</a></sub>
+  <sub>macOS · Apple Silicon · <a href="https://github.com/bairizuomeng00-a11y/Isora/releases/tag/v1.7.1">v1.7.1</a> · <a href="LICENSE">MITNC 1.0</a></sub>
 </p>
 
 <picture>
@@ -49,6 +49,8 @@
 </picture>
 
 **App language** · Go to **Settings → General → App language** (设置 → 通用 → 界面语言). Choose **Follow System**, **简体中文**, or **English**. By default, Isora follows the first language in macOS. It uses Simplified Chinese for Chinese languages and English for all others. Changes take effect immediately and persist after you quit. Your tabs stay open and each container keeps its website language and time zone.
+
+**Site preferences in 1.7.1**  Preview date and number formats, set languages for Web Workers, or restore the defaults in one click. See the [language guide](GUIDE.en.md#web-formats-and-worker-languages).
 
 In **Settings → General**, choose Light, Dark, or Follow System for the theme. You can also turn on **Restore previous tabs**. Restoring tabs reloads each page, so you may lose unsaved form entries. If a session has expired, you’ll need to sign in again.
 
@@ -98,15 +100,15 @@ When you select a node, Isora uses its offline city database to suggest a time z
 
 ## Install
 
-1. On a Mac with Apple silicon, download [Isora 1.6.0](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/Isora-1.6.0-mac-arm64.zip) and check the archive against [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.6.0/SHA256SUMS.txt). This build uses an ad hoc signature and has not been notarized by Apple.
-2. Unzip the archive and move `Isora.app` to `~/Applications/`. Finder displays the name **屿间** when the system language is Chinese.
+1. On a Mac with Apple silicon, download [Isora 1.7.1](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.7.1/Isora-1.7.1-mac-arm64.zip) and check the archive against [SHA256SUMS.txt](https://github.com/bairizuomeng00-a11y/Isora/releases/download/v1.7.1/SHA256SUMS.txt). This build uses an ad hoc signature and has not been notarized by Apple.
+2. Unzip the archive and move `Isora.app` to `~/Applications/`. Press <kbd>⌘ Space</kbd> and search Spotlight for `Isora`, `Yujian`, or **屿间**.
 3. On first launch, the default space contains a Personal container and a Work container. Click either card to start browsing, or press <kbd>⌘ N</kbd> to create another container.
 
 Isora stores its data in `~/Library/Application Support/Isora`. It does not automatically import sign-ins from other browsers. Containers keep site data separate but share the same Mac and application processes. Containers using the system network may share a public IP address.
 
 ## Build
 
-Use a Mac with Apple silicon, Node.js 22.12 or later, npm, Python 3.9 or later, and the macOS tools `ditto`, `codesign`, and `curl`. This release was built with Node.js 26.8.1. The dependency and runtime versions are pinned in `package-lock.json` and `tools/fetch.py`.
+Use a Mac with Apple silicon, Node.js 22.12 or later, npm, Python 3.9 or later, Xcode Command Line Tools (including `xcrun clang`), and the macOS tools `ditto`, `codesign`, and `curl`. This release was built with Node.js 26.8.1. The dependency and runtime versions are pinned in `package-lock.json` and `tools/fetch.py`.
 
 The first build uses a local HTTP proxy at `127.0.0.1:7897` by default. To use another local HTTP proxy, set `ISORA_BUILD_PROXY` before building.
 

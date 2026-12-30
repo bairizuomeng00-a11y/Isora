@@ -1,6 +1,6 @@
 <p align="center"><a href="GUIDE.md">简体中文</a> · <strong>English</strong></p>
 
-# Isora 1.6.0 User Guide
+# Isora 1.7.1 User Guide
 
 macOS · Apple silicon · Built-in Chromium 156.0.8078.159 · Bundled Mihomo v1.19.36
 
@@ -14,9 +14,28 @@ Menus, the dashboard, container toolbars and editors update together. Saved name
 
 **Website language** is a separate preference for each container. To request English pages, open **Edit container → Browser fingerprint → Region and language → Language** (编辑容器 → 浏览器指纹 → 地区与语言 → 语言). Choose US English (`en-US`) or UK English (`en-GB`), save, and restart the container if it’s running. Each site decides whether to honor the preference. Changing this preference leaves the app language unchanged.
 
+### Web formats and worker languages
+
+In **New container** or **Edit container**, open **Browser fingerprint → Region and language**. All four fields follow the page language by default, including in containers created before this version. For example, a container set to American English requests English pages even when the app menus are in Chinese.
+
+| Preference | Default and customization |
+| --- | --- |
+| JavaScript date format | Follows the page language. Enter `en-GB` to preview British date formatting. The **Time zone** control stays independent. |
+| JavaScript number format | Follows the page language. Enter `de-DE` to preview `12.345,67`. |
+| Web Worker language | Sets the first language used by background scripts. |
+| Web Worker language list | Choose up to seven fallbacks with the plus button or enter comma-separated language codes. The preview shows the final order with duplicates removed. |
+
+Use the button beside a field to search. Changing cities keeps your explicit choices. The region preview shows the resulting values. Clear a field to restore its default, or select **Use recommended** to reset all four. After saving, stop and reopen the container. Returning to Overview keeps web pages running.
+
+Sites can explicitly choose a language, format, or time zone. These preferences do not change the network exit, account details, or service availability. Worker requests can send fallback languages in the `Accept-Language` header, so add only the ones you need.
+
+Pages in a container can share a SharedWorker. When you open the packaged macOS app normally, Isora applies the container’s language, formats, and platform before the first shared worker script runs. If a startup warning appears, quit and open the packaged app from Applications. Restart the container after saving changes.
+
+Built-in user agents follow the selected platform. Isora reconciles mismatched presets in older profiles at launch. Custom strings stay as entered, so check their operating system details yourself. Fonts, graphics capabilities, and the browser version may still reflect the actual device.
+
 ## Installation and local data
 
-Move the extracted `Isora.app` to `~/Applications/`. On first launch, Isora creates two sample containers. It stores settings, extensions, and browsing data in `~/Library/Application Support/Isora/`. Before upgrading in place, save your work, quit with <kbd>⌘ Q</kbd>, and back up that directory.
+Move the extracted `Isora.app` to `~/Applications/`. Press <kbd>⌘ Space</kbd> and search Spotlight for `Isora`, `Yujian`, or **屿间**. On first launch, Isora creates two sample containers. It stores settings, extensions, and browsing data in `~/Library/Application Support/Isora/`. Before upgrading in place, save your work, quit with <kbd>⌘ Q</kbd>, and back up that directory.
 
 To move a container between installations, stop it in the original app, export it as an `.isora` file, and import the file into the new installation. The export includes browsing data only if you select that option. Keep exports out of public repositories.
 

@@ -5,7 +5,8 @@ const { app, BrowserWindow, dialog, webContents } = require('electron'),
   assert = require('node:assert/strict'),
   { setTimeout: wait } = require('node:timers/promises');
 const dir = path.resolve(__dirname, '../.test', process.env.ISORA_SET || 'session'),
-  home = 'http://127.0.0.1:39471/';
+  testPort = process.env.ISORA_WEB_LOCALE ? 39461 : 39471,
+  home = 'http://127.0.0.1:' + testPort + '/';
 fs.mkdirSync(dir, { recursive: true });
 if (!/^[A-Za-z0-9_-]+$/.test(process.env.ISORA_SET || 'session')) throw Error('Invalid test set');
 app.setPath('userData', dir);
@@ -18,6 +19,8 @@ let osLanguage = process.env.ISORA_LOCALE === 'write' ? 'en-GB' : 'zh-Hans-CN';
 if (process.env.ISORA_LOCALE !== 'native') app.getPreferredSystemLanguages = () => [osLanguage];
 const server = http
   .createServer((req, res) => {
+    if (process.env.ISORA_WEB_LOCALE && req.url.startsWith('/locale/'))
+      return require('./locale-site.cjs').serve(req, res);
     console.log('Request', req.url);
     res.setHeader('Cache-Control', 'no-store');
     if (req.url === '/to-github') {
@@ -26,7 +29,11 @@ const server = http
     }
     if (req.url === '/sub')
       return res.end(
-        'proxies:\n  - {name: QA-A, type: http, server: 127.0.0.1, port: 39472}\n  - {name: QA-B, type: http, server: 127.0.0.1, port: 39473}\n',
+        'proxies:\n  - {name: QA-A, type: http, server: 127.0.0.1, port: ' +
+          (testPort + 1) +
+          '}\n  - {name: QA-B, type: http, server: 127.0.0.1, port: ' +
+          (testPort + 2) +
+          '}\n',
       );
     if (/^\/[AB]$/.test(req.url))
       res.setHeader(
@@ -41,12 +48,17 @@ const server = http
         '</h1><a target="_blank" href="/child">child</a><style>body{font:24px system-ui;margin:50px;background:#eff2ff;color:#27365f}</style>',
     );
   })
-  .listen(39471, '127.0.0.1');
+  .listen(testPort, '127.0.0.1');
 for (const [i, x] of ['A', 'B'].entries()) {
   const proxy = http.createServer((req, res) => {
     res.end('Route ' + x);
   });
-  proxy.on('connect', (req, s) => {
+  proxy.on('connect', (req, s, head) => {
+    if (
+      process.env.ISORA_WEB_LOCALE === 'network' &&
+      require('./locale-network.cjs').tunnel(req, s, head, x)
+    )
+      return;
     if (process.env.ISORA_NETWORK && req.url === 'www.gstatic.com:80')
       return require('./route-network.cjs').probe(s);
     if (req.url !== '192.0.2.1:80') {
@@ -63,10 +75,14 @@ for (const [i, x] of ['A', 'B'].entries()) {
       ),
     );
   });
-  proxy.listen(39472 + i, '127.0.0.1');
+  proxy.listen(testPort + 1 + i, '127.0.0.1');
 }
 fs.mkdirSync(path.join(dir, 'Mihomo'), { recursive: true });
-fs.copyFileSync(path.join(__dirname, '../dist/mihomo'), path.join(dir, 'Mihomo/mihomo'));
+fs.copyFileSync(
+  path.join(__dirname, '../dist/mihomo'),
+  path.join(dir, 'Mihomo/mihomo'),
+  fs.constants.COPYFILE_FICLONE,
+);
 dialog.showErrorBox = (title, msg) => {
   console.log('ERROR', title, msg);
   app.exit(1);
@@ -185,6 +201,27 @@ async function test() {
   const run = (js) => ui.executeJavaScript(js);
   const api = (name, ...args) => run('window.api.' + name + '(...' + JSON.stringify(args) + ')');
   const cmd = (...args) => api('command', ...args);
+  if (process.env.ISORA_WEB_LOCALE === 'network') {
+    return require('./locale-network.cjs').test({ cmd, api, home, dir, wait, assert });
+  }
+  if (process.env.ISORA_WEB_LOCALE === 'ui') {
+    return require('./web-locale-ui.cjs')({ win, ui, api, run, wait, assert, dir });
+  }
+  if (process.env.ISORA_WEB_LOCALE) {
+    return require('./web-locale.cjs')({
+      app,
+      win,
+      ui,
+      webContents,
+      api,
+      cmd,
+      run,
+      wait,
+      assert,
+      dir,
+      home,
+    });
+  }
   console.log('app', app.getPath('userData'), await cmd('init'));
   if (process.env.ISORA_LOCALE) {
     await require('./locale.cjs')({

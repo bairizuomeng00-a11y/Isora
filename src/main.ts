@@ -1,3 +1,4 @@
+import { initializeWorkerChannel } from './main/worker-channel';
 import { tr, appTitle, resolveLanguage, setUiLocale, uiLocale, type UiLanguage } from './shared/i18n';
 import compatibility from './shared/compatibility.json';
 import { app, BrowserWindow, Menu, nativeTheme, session, screen, dialog } from 'electron';
@@ -15,6 +16,7 @@ import { readJSON, saveJSON } from './main/sessions';
 
 // App identity also selects the Chromium profile and keychain namespace.
 app.setName(compatibility.electronName);
+initializeWorkerChannel(app.commandLine);
 app.commandLine.appendSwitch('force-webrtc-ip-handling-policy', 'disable_non_proxied_udp');
 app.commandLine.appendSwitch('disable-quic');
 app.commandLine.appendSwitch('disable-background-networking');

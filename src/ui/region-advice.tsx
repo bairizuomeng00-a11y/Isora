@@ -1,3 +1,4 @@
+import { webLocales, localeDraft } from '../shared/web-locale';
 import { tr } from '../shared/i18n';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -301,6 +302,7 @@ function FullRecommendation({
         : 'mac'),
   );
   const model = { ...fp, ...devicePatch(template, engine) };
+  const web = webLocales({ ...localeDraft(fp), language: target.language });
   const field = (label: string, text: string | undefined) => (
     <div>
       <dt>{label}</dt>
@@ -361,6 +363,10 @@ function FullRecommendation({
             </small>
           </div>
           <RegionDetails place={target} />
+          <dl className="region-details review-web-locale">
+            {field(tr('日期与数字格式'), web.dateLocale + ' / ' + web.numberLocale)}
+            {field(tr('后台语言顺序'), web.workerLanguages.join(' → '))}
+          </dl>
           <p className="review-note">{origin(target, hint)}</p>
         </div>
         <div className="row review-model">
@@ -375,7 +381,7 @@ function FullRecommendation({
           />
         </div>
         <p className="review-caption">
-          {tr('设备模板可独立选择。仅应用地区会保留设备参数，只改时区、语言和坐标。')}
+          {tr('仅应用地区会保留设备设置。已有的自定义格式和后台语言也会保留。')}
         </p>
         <dl className="region-details review-device">
           {field(tr('平台与架构'), value('platform') + ' · ' + value('architecture'))}
